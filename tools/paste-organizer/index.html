@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>复制粘贴整理器</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg-glow: #121a2a;
+    --panel: #151923;
+    --panel-2: #1c222e;
+    --border: #262d3a;
+    --border-hover: #3a4455;
+    --accent: #6b9dff;
+    --accent-dim: rgba(107,157,255,.14);
+    --text: #e9ecf3;
+    --muted: #8d97a9;
+    --faint: #5d6675;
+    --success: #5fd39a;
+    --success-dim: rgba(95,211,154,.12);
+    --flag: #f0a742;
+    --flag-dim: rgba(240,167,66,.12);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  ::selection { background: rgba(107,157,255,.32); color: #fff; }
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2b3341; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3a4455; }
+
+  body {
+    background:
+      radial-gradient(900px 480px at 50% -190px, var(--bg-glow), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 46px 20px 64px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; }
+
+  header { margin-bottom: 18px; }
+  h1 { font-size: 17px; font-weight: 600; letter-spacing: .4px; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  /* 模式切换 */
+  .mode-switch {
+    display: inline-flex;
+    gap: 3px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+    margin-bottom: 20px;
+  }
+  .mode {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    padding: 7px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color .16s, background .16s, box-shadow .16s;
+  }
+  .mode:hover { color: var(--text); }
+  .mode.active {
+    background: var(--panel-2);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,.28);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 112px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 13px 15px;
+    font: inherit;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    transition: border-color .16s, box-shadow .16s;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  textarea::placeholder { color: var(--faint); }
+
+  .field + .field { margin-top: 13px; }
+  .flabel { display: block; color: var(--muted); font-size: 12px; margin: 0 2px 7px; }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 15px 2px 11px;
+  }
+  .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 6px 13px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: color .16s, border-color .16s, background .16s;
+  }
+  .ghost:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.03); }
+  .ghost.done { color: var(--success); border-color: rgba(95,211,154,.5); background: var(--success-dim); }
+
+  .list { display: flex; flex-direction: column; gap: 9px; }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 12px 12px 15px;
+    transition: border-color .16s, box-shadow .16s;
+  }
+  .item:hover { border-color: var(--border-hover); }
+  .item.copied {
+    border-color: rgba(107,157,255,.5);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .item.flagged {
+    border-color: rgba(240,167,66,.55);
+    background: linear-gradient(rgba(240,167,66,.06), rgba(240,167,66,.06)), var(--panel);
+    box-shadow: inset 3px 0 0 var(--flag);
+  }
+  .no {
+    color: var(--faint);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    min-width: 20px;
+    text-align: right;
+    user-select: none;
+  }
+  .txt { flex: 1; color: var(--text); word-break: break-word; }
+
+  /* 按钮：复制 / 打开 共用外观 */
+  .copy, .open {
+    flex: none;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    font-family: inherit;
+    line-height: 1.6;
+    padding: 6px 13px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: color .16s, border-color .16s, background .16s;
+    min-width: 54px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+  .copy:hover:not(:disabled), .open:hover:not(.off) {
+    color: var(--text);
+    border-color: var(--border-hover);
+    background: #232b38;
+  }
+  .copy.done {
+    color: var(--success);
+    border-color: rgba(95,211,154,.5);
+    background: var(--success-dim);
+  }
+  .copy:disabled, .open.off { opacity: .35; cursor: default; pointer-events: none; }
+
+  /* 标记按钮：统一标记「出问题」的条目，不区分类型 */
+  .flag {
+    flex: none;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    font-family: inherit;
+    line-height: 1.6;
+    padding: 6px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: color .16s, border-color .16s, background .16s;
+    min-width: 54px;
+    text-align: center;
+    user-select: none;
+  }
+  .flag:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.03); }
+  .flag.on {
+    color: var(--flag);
+    border-color: rgba(240,167,66,.55);
+    background: var(--flag-dim);
+  }
+  .flagged .no, .flagged .pno { color: var(--flag); font-weight: 600; }
+
+  /* 链接 + 评论 配对卡片 */
+  .pair {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color .16s, box-shadow .16s;
+  }
+  .pair:hover { border-color: var(--border-hover); }
+  .pair.copied {
+    border-color: rgba(107,157,255,.5);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .pair.flagged {
+    border-color: rgba(240,167,66,.55);
+    background: linear-gradient(rgba(240,167,66,.06), rgba(240,167,66,.06)), var(--panel);
+    box-shadow: inset 3px 0 0 var(--flag);
+  }
+  .prow {
+    display: grid;
+    grid-template-columns: 22px 36px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+  }
+  .prow + .prow { border-top: 1px solid var(--border); }
+  .pno { color: var(--faint); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; user-select: none; }
+  .plabel { color: var(--muted); font-size: 12px; }
+  .ptext { color: var(--text); font-size: 13px; word-break: break-word; min-width: 0; }
+  .ptext.link { color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ptext.none { color: var(--faint); }
+  .acts { display: flex; gap: 6px; justify-content: flex-end; }
+
+  .empty {
+    color: var(--faint);
+    font-size: 13px;
+    text-align: center;
+    padding: 44px 0;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 520px) {
+    body { padding: 30px 14px 44px; }
+    .item { padding: 10px 10px 10px 12px; gap: 9px; }
+    .prow { grid-template-columns: 20px 32px 1fr auto; gap: 7px; padding: 9px; }
+    .flag { min-width: 0; padding: 6px 9px; }
+  }
+
+  /* 与站点统一的头部 */
+  .site-header { position: sticky; top: 0; z-index: 60; height: 70px; background: rgba(8, 9, 15, 0.94); border-bottom: 1px solid rgba(255,255,255,.06); }
+  .header-inner { max-width: 680px; height: 100%; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 18px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #e9ecf3; text-decoration: none; }
+  .brand-mark { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(135deg, #a78bfa, #22d3ee); color: #08090f; font-family: ui-monospace, monospace; font-size: 12px; font-weight: 800; }
+  .brand small { display: block; color: #8d97a9; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 400; line-height: 1.3; letter-spacing: .04em; }
+  .back-link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 8px 12px; border-radius: 8px; color: #8d97a9; font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.4; white-space: nowrap; text-decoration: none; transition: color .2s, background .2s; }
+  .back-link:hover { color: #e9ecf3; background: rgba(139,92,246,.12); }
+  .back-short { display: none; }
+  body { padding-top: 0; }
+  .toollabel { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; color: #a78bfa; font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .13em; }
+  .toollabel i { width: 7px; height: 7px; border-radius: 50%; background: #5fd39a; }
+  @media (max-width: 520px) {
+    .header-inner { padding: 0 14px; }
+    .back-short { display: inline; }
+    .back-long { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="header-inner">
+    <a class="brand" href="../../index.html"><span class="brand-mark">SH</span><span>复制粘贴整理器<small>// web tool</small></span></a>
+    <a class="back-link" href="../../index.html" aria-label="返回工具箱">← <span class="back-long">BACK TO TOOLBOX</span><span class="back-short">TOOLBOX</span></a>
+  </div>
+</header>
+<div class="wrap">
+  <p class="toollabel"><i></i>ONLINE TOOL / LOCAL ONLY</p>
+  <header>
+    <h1>复制粘贴整理器</h1>
+    <div class="sub" id="sub">粘贴后自动拆成一条条，点一下即可复制，不含序号</div>
+  </header>
+
+  <div class="mode-switch">
+    <button class="mode active" data-mode="text">文字整理</button>
+    <button class="mode" data-mode="pair">链接 + 评论</button>
+  </div>
+
+  <!-- 文字整理模式 -->
+  <section id="panel-text">
+    <textarea id="input" placeholder="在此粘贴文字，每行一条…" spellcheck="false"></textarea>
+    <div class="bar">
+      <span class="count" id="count">等待输入</span>
+      <button class="ghost action" id="copyAll">全部复制</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- 链接 + 评论模式 -->
+  <section id="panel-pair" hidden>
+    <div class="field">
+      <label class="flabel" for="linkInput">链接</label>
+      <textarea id="linkInput" placeholder="在此粘贴链接，每行一个…" spellcheck="false"></textarea>
+    </div>
+    <div class="field">
+      <label class="flabel" for="commentInput">评论</label>
+      <textarea id="commentInput" placeholder="在此粘贴评论，每行一条…" spellcheck="false"></textarea>
+    </div>
+    <div class="bar">
+      <span class="count" id="pairCount">等待输入</span>
+      <button class="ghost action" id="copyAllComments">复制全部评论</button>
+    </div>
+    <div class="list" id="pairList"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var sub = document.getElementById('sub');
+  var modes = document.querySelectorAll('.mode');
+  var panelText = document.getElementById('panel-text');
+  var panelPair = document.getElementById('panel-pair');
+
+  var input = document.getElementById('input');
+  var list = document.getElementById('list');
+  var count = document.getElementById('count');
+  var copyAllBtn = document.getElementById('copyAll');
+
+  var linkInput = document.getElementById('linkInput');
+  var commentInput = document.getElementById('commentInput');
+  var pairList = document.getElementById('pairList');
+  var pairCount = document.getElementById('pairCount');
+  var copyAllCommentsBtn = document.getElementById('copyAllComments');
+
+  var items = [];
+  var links = [];
+  var comments = [];
+
+  // 标记状态：按「内容」记录，中间增删行也不会错位
+  var textFlags = new Set();
+  var pairFlags = new Set();
+
+  // 当前「已复制」按钮与卡片，O(1) 复位，避免全量扫描 DOM
+  var activeBtn = null;
+  var activeRow = null;
+
+  copyAllBtn.dataset.label = copyAllBtn.textContent;
+  copyAllCommentsBtn.dataset.label = copyAllCommentsBtn.textContent;
+
+  // 去掉常见序号 / 项目符号前缀，保留纯文字
+  function stripPrefix(s) {
+    return s
+      .replace(/^\s*[（(]?\d+\s*[)）.、]\s*/, '')
+      .replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩]\s*/, '')
+      .replace(/^\s*[一二三四五六七八九十]+\s*[、.]\s*/, '')
+      .replace(/^\s*[-*•]\s+/, '')
+      .trim();
+  }
+
+  // 单次遍历解析，避免多次 map/filter
+  function parse(text) {
+    var out = [];
+    var lines = text.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var s = stripPrefix(lines[i]);
+      if (s) out.push(s);
+    }
+    return out;
+  }
+
+  function normalizeUrl(u) {
+    u = u.trim();
+    return /^https?:\/\//i.test(u) ? u : 'https://' + u;
+  }
+
+  function debounce(fn, ms) {
+    var t;
+    return function () {
+      clearTimeout(t);
+      t = setTimeout(fn, ms);
+    };
+  }
+
+  function clearActive() {
+    if (activeBtn) {
+      activeBtn.textContent = activeBtn.dataset.label || '复制';
+      activeBtn.classList.remove('done');
+      clearTimeout(activeBtn._t);
+      activeBtn = null;
+    }
+    if (activeRow) {
+      activeRow.classList.remove('copied');
+      activeRow = null;
+    }
+  }
+
+  function markCopied(btn, row) {
+    clearActive();
+    btn.textContent = '已复制';
+    btn.classList.add('done');
+    if (row) row.classList.add('copied');
+    activeBtn = btn;
+    activeRow = row || null;
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text)
+        .then(function () { return true; })
+        .catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function doCopy(text, btn, row) {
+    copyText(text).then(function (ok) {
+      if (ok) {
+        markCopied(btn, row);
+      } else {
+        clearActive();
+        btn.textContent = '复制失败';
+        btn.classList.remove('done');
+        clearTimeout(btn._t);
+        btn._t = setTimeout(function () {
+          btn.textContent = btn.dataset.label || '复制';
+        }, 1400);
+      }
+    });
+  }
+
+  function makeBtn(label) {
+    var b = document.createElement('button');
+    b.className = 'copy';
+    b.textContent = label;
+    b.dataset.label = label;
+    return b;
+  }
+
+  function makeFlagBtn() {
+    var b = document.createElement('button');
+    b.className = 'flag';
+    b.textContent = '标记';
+    b.title = '标记为有问题（再点一次取消）';
+    return b;
+  }
+
+  function pairKey(i) {
+    return links[i] + '\n' + comments[i];
+  }
+
+  function markedCount(set, n, keyFn) {
+    var c = 0;
+    for (var i = 0; i < n; i++) if (set.has(keyFn(i))) c++;
+    return c;
+  }
+
+  function updateTextCount() {
+    var m = markedCount(textFlags, items.length, function (i) { return items[i]; });
+    count.textContent = '共 ' + items.length + ' 条' + (m ? ' · 已标记 ' + m : '');
+  }
+
+  function updatePairCount() {
+    var n = Math.max(links.length, comments.length);
+    var m = markedCount(pairFlags, n, pairKey);
+    pairCount.textContent = '共 ' + n + ' 组' +
+      (links.length !== comments.length ? '（链接 ' + links.length + ' / 评论 ' + comments.length + '）' : '') +
+      (m ? ' · 已标记 ' + m : '');
+  }
+
+  // 切换标记：只更新当前 DOM，不重建列表
+  function toggleFlag(btn, row, set, key, onCount) {
+    if (set.has(key)) {
+      set.delete(key);
+      btn.classList.remove('on');
+      btn.textContent = '标记';
+      row.classList.remove('flagged');
+    } else {
+      set.add(key);
+      btn.classList.add('on');
+      btn.textContent = '已标记';
+      row.classList.add('flagged');
+    }
+    onCount();
+  }
+
+  function emptyNode() {
+    var e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = '整理结果会显示在这里';
+    return e;
+  }
+
+  // 文字整理模式
+  function renderText() {
+    clearActive();
+    items = parse(input.value);
+    list.textContent = '';
+
+    if (!items.length) {
+      list.appendChild(emptyNode());
+      count.textContent = '等待输入';
+      copyAllBtn.style.visibility = 'hidden';
+      return;
+    }
+
+    copyAllBtn.style.visibility = 'visible';
+    updateTextCount();
+
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < items.length; i++) {
+      var flagged = textFlags.has(items[i]);
+      var row = document.createElement('div');
+      row.className = flagged ? 'item flagged' : 'item';
+
+      var no = document.createElement('span');
+      no.className = 'no';
+      no.textContent = i + 1;
+
+      var t = document.createElement('span');
+      t.className = 'txt';
+      t.textContent = items[i];
+
+      var acts = document.createElement('div');
+      acts.className = 'acts';
+      var flagBtn = makeFlagBtn();
+      flagBtn.dataset.i = i;
+      if (flagged) { flagBtn.classList.add('on'); flagBtn.textContent = '已标记'; }
+      var btn = makeBtn('复制');
+      btn.dataset.i = i;
+      acts.appendChild(flagBtn);
+      acts.appendChild(btn);
+
+      row.appendChild(no);
+      row.appendChild(t);
+      row.appendChild(acts);
+      frag.appendChild(row);
+    }
+    list.appendChild(frag);
+  }
+
+  // 链接 + 评论模式
+  function renderPair() {
+    clearActive();
+    links = parse(linkInput.value);
+    comments = parse(commentInput.value);
+    var n = Math.max(links.length, comments.length);
+
+    pairList.textContent = '';
+
+    if (!n) {
+      pairList.appendChild(emptyNode());
+      pairCount.textContent = '等待输入';
+      copyAllCommentsBtn.style.visibility = 'hidden';
+      return;
+    }
+
+    copyAllCommentsBtn.style.visibility = 'visible';
+    updatePairCount();
+
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) {
+      var link = links[i] || '';
+      var comment = comments[i] || '';
+      var flagged = pairFlags.has(pairKey(i));
+
+      var card = document.createElement('div');
+      card.className = flagged ? 'pair flagged' : 'pair';
+
+      // 链接行
+      var r1 = document.createElement('div');
+      r1.className = 'prow';
+      var no1 = document.createElement('span');
+      no1.className = 'pno';
+      no1.textContent = i + 1;
+      var lb1 = document.createElement('span');
+      lb1.className = 'plabel';
+      lb1.textContent = '链接';
+      var t1 = document.createElement('span');
+      if (link) {
+        t1.className = 'ptext link';
+        t1.textContent = link;
+        t1.title = link;
+      } else {
+        t1.className = 'ptext none';
+        t1.textContent = '—';
+      }
+      var openBtn = document.createElement('a');
+      openBtn.className = 'open';
+      openBtn.textContent = '打开';
+      if (link) {
+        openBtn.href = normalizeUrl(link);
+        openBtn.target = '_blank';
+        openBtn.rel = 'noopener noreferrer';
+      } else {
+        openBtn.className = 'open off';
+      }
+      var linkCopyBtn = makeBtn('复制');
+      if (link) {
+        linkCopyBtn.dataset.i = i;
+        linkCopyBtn.dataset.kind = 'link';
+      } else {
+        linkCopyBtn.disabled = true;
+      }
+      var acts1 = document.createElement('div');
+      acts1.className = 'acts';
+      acts1.appendChild(openBtn);
+      acts1.appendChild(linkCopyBtn);
+      var flagBtn = makeFlagBtn();
+      flagBtn.dataset.i = i;
+      if (flagged) { flagBtn.classList.add('on'); flagBtn.textContent = '已标记'; }
+      acts1.appendChild(flagBtn);
+      r1.appendChild(no1);
+      r1.appendChild(lb1);
+      r1.appendChild(t1);
+      r1.appendChild(acts1);
+
+      // 评论行
+      var r2 = document.createElement('div');
+      r2.className = 'prow';
+      var no2 = document.createElement('span');
+      no2.className = 'pno';
+      var lb2 = document.createElement('span');
+      lb2.className = 'plabel';
+      lb2.textContent = '评论';
+      var t2 = document.createElement('span');
+      t2.className = comment ? 'ptext' : 'ptext none';
+      t2.textContent = comment || '—';
+      var commentCopyBtn = makeBtn('复制');
+      if (comment) {
+        commentCopyBtn.dataset.i = i;
+        commentCopyBtn.dataset.kind = 'comment';
+      } else {
+        commentCopyBtn.disabled = true;
+      }
+      r2.appendChild(no2);
+      r2.appendChild(lb2);
+      r2.appendChild(t2);
+      r2.appendChild(commentCopyBtn);
+
+      card.appendChild(r1);
+      card.appendChild(r2);
+      frag.appendChild(card);
+    }
+    pairList.appendChild(frag);
+  }
+
+  function switchMode(mode) {
+    for (var i = 0; i < modes.length; i++) {
+      modes[i].classList.toggle('active', modes[i].dataset.mode === mode);
+    }
+    panelText.hidden = mode !== 'text';
+    panelPair.hidden = mode !== 'pair';
+    sub.textContent = mode === 'text'
+      ? '粘贴后自动拆成一条条，点一下即可复制，不含序号'
+      : '分别粘贴链接和评论，按顺序一一对应';
+    clearActive();
+  }
+
+  // 事件委托：一个监听器管所有按钮，重建 DOM 后无需重新绑定
+  list.addEventListener('click', function (e) {
+    var fb = e.target.closest('.flag');
+    if (fb) {
+      var fi = +fb.dataset.i;
+      toggleFlag(fb, fb.closest('.item'), textFlags, items[fi], updateTextCount);
+      return;
+    }
+    var btn = e.target.closest('.copy');
+    if (!btn || btn.disabled) return;
+    doCopy(items[+btn.dataset.i], btn, btn.closest('.item'));
+  });
+
+  pairList.addEventListener('click', function (e) {
+    var fb = e.target.closest('.flag');
+    if (fb) {
+      var fi = +fb.dataset.i;
+      toggleFlag(fb, fb.closest('.pair'), pairFlags, pairKey(fi), updatePairCount);
+      return;
+    }
+    var btn = e.target.closest('.copy');
+    if (!btn || btn.disabled) return;
+    var i = +btn.dataset.i;
+    var text = btn.dataset.kind === 'link' ? links[i] : comments[i];
+    doCopy(text, btn, btn.closest('.pair'));
+  });
+
+  for (var m = 0; m < modes.length; m++) {
+    modes[m].addEventListener('click', function () { switchMode(this.dataset.mode); });
+  }
+
+  copyAllBtn.addEventListener('click', function () {
+    doCopy(items.join('\n'), copyAllBtn, null);
+  });
+  copyAllCommentsBtn.addEventListener('click', function () {
+    doCopy(comments.join('\n'), copyAllCommentsBtn, null);
+  });
+
+  var renderTextSoon = debounce(renderText, 50);
+  var renderPairSoon = debounce(renderPair, 50);
+  input.addEventListener('input', renderTextSoon);
+  linkInput.addEventListener('input', renderPairSoon);
+  commentInput.addEventListener('input', renderPairSoon);
+
+  renderText();
+  renderPair();
+  switchMode('text');
+})();
+</script>
+</body>
+</html>

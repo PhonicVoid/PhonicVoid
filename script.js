@@ -4,6 +4,37 @@
 
   document.documentElement.classList.add("js-enabled");
 
+  /* 返回时恢复滚动位置：离开主页去子页时记下位置，回来时还原 */
+  (function () {
+    var KEY = "sh-return-scroll";
+    // 只有主页 body 带 id="top"（子页没有），避免子页返回链接覆盖记录
+    var isHome = document.body.id === "top";
+    if (!isHome) return;
+
+    var saved = null;
+    try { saved = sessionStorage.getItem(KEY); } catch (e) {}
+    if (saved !== null) {
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+      var y = parseInt(saved, 10);
+      if (y > 0) {
+        window.addEventListener("load", function () {
+          requestAnimationFrame(function () {
+            window.scrollTo({ top: y, behavior: "instant" });
+          });
+        });
+      }
+    }
+
+    // 点击指向子页的链接时记录当前位置（锚点、外链不算）
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a) return;
+      var href = a.getAttribute("href") || "";
+      if (!/^(tools\/|works\/)/i.test(href)) return;
+      try { sessionStorage.setItem(KEY, String(Math.round(window.scrollY))); } catch (e) {}
+    }, true);
+  })();
+
   /* 顶部滚动进度条（主站与作品子页通用） */
   (function () {
     if (document.getElementById("scrollProgress")) return;
@@ -34,6 +65,49 @@
     refresh();
   })();
 
+  /* 导航下拉：桌面悬停由 CSS 处理；触屏点胶囊展开，再点一次跳转 */
+  (function () {
+    var groups = document.querySelectorAll(".nav-group");
+    if (!groups.length) return;
+    var canHover = window.matchMedia("(hover: hover)").matches;
+
+    function closeAll(except) {
+      groups.forEach(function (group) {
+        if (group === except) return;
+        group.classList.remove("is-open");
+        var link = group.querySelector(".nav-link");
+        if (link) link.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    groups.forEach(function (group) {
+      var link = group.querySelector(".nav-link");
+      var menu = group.querySelector(".nav-menu");
+      if (!link || !menu) return;
+
+      if (!canHover) {
+        // 触屏：第一次点展开菜单并拦住跳转，再点一次才跳区块
+        link.addEventListener("click", function (e) {
+          var willOpen = !group.classList.contains("is-open");
+          closeAll(group);
+          group.classList.toggle("is-open", willOpen);
+          link.setAttribute("aria-expanded", String(willOpen));
+          if (willOpen) e.preventDefault();
+        });
+      }
+      menu.addEventListener("click", function (e) {
+        if (e.target.closest("a")) closeAll();
+      });
+    });
+
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".nav-group")) closeAll();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeAll();
+    });
+  })();
+
   /* 滚动淡入 */
   var reveals = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window && reveals.length) {
@@ -50,32 +124,44 @@
     reveals.forEach(function (item) { item.classList.add("is-visible"); });
   }
 
-  /* 导航高亮：首屏 HOME，项目区 PROJECTS（基于滚动位置，上下滚动都可靠） */
+  /* 导航高亮：首屏 HOME → 项目区 PROJECTS → 工具区 TOOLS（基于滚动位置） */
   (function () {
-    var home = document.querySelector('.nav-link[href="#top"]');
-    var worksLink = document.querySelector('.nav-link[href="#software"]');
+    var links = {
+      home: document.querySelector('.nav-link[href="#top"]'),
+      works: document.querySelector('.nav-link[href="#software"]'),
+      tools: document.querySelector('.nav-link[href="#tools"]')
+    };
     var works = document.getElementById("software");
-    if (!home || !worksLink || !works) return;
+    var tools = document.getElementById("tools");
+    if (!links.home || !links.works || !links.tools || !works || !tools) return;
     var ticking = false;
-    var worksTop = works.offsetTop; // 缓存，避免每帧读布局
+    var worksTop = 0, toolsTop = 0;
+    function measure() {
+      worksTop = works.offsetTop;
+      toolsTop = tools.offsetTop;
+    }
+    function mark(current) {
+      Object.keys(links).forEach(function (key) {
+        var link = links[key];
+        var active = key === current;
+        link.classList.toggle("active", active);
+        if (active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+    }
     function update() {
-      // 项目区顶部越过视口中线即视为进入项目区
-      var inWorks = window.scrollY + window.innerHeight * 0.5 >= worksTop;
-      home.classList.toggle("active", !inWorks);
-      worksLink.classList.toggle("active", inWorks);
-      if (inWorks) {
-        worksLink.setAttribute("aria-current", "page");
-        home.removeAttribute("aria-current");
-      } else {
-        home.setAttribute("aria-current", "page");
-        worksLink.removeAttribute("aria-current");
-      }
+      var y = window.scrollY + window.innerHeight * 0.5;
+      // 区块顶部越过视口中线即视为进入该区块
+      if (y >= toolsTop) mark("tools");
+      else if (y >= worksTop) mark("works");
+      else mark("home");
       ticking = false;
     }
     window.addEventListener("scroll", function () {
       if (!ticking) { ticking = true; requestAnimationFrame(update); }
     }, { passive: true });
-    window.addEventListener("resize", function () { worksTop = works.offsetTop; update(); }, { passive: true });
+    window.addEventListener("resize", function () { measure(); update(); }, { passive: true });
+    measure();
     update();
   })();
 

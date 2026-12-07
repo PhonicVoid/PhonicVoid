@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SadHenanese 的个人工作台——把想法做成能用的东西。">
+  <meta name="theme-color" content="#08090f">
+  <title>SadHenanese · Personal Workspace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%238b5cf6'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3ESH%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">SH</span>
+        <span class="brand-text"><b>SadHenanese</b><small>// personal workspace</small></span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link nav-home active" href="#top" aria-current="page">HOME</a>
+        <a class="nav-link nav-works" href="#software">WORKS</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 首屏 -->
+    <section class="hero" id="home">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="orb orb-one" aria-hidden="true"></div>
+      <div class="orb orb-two" aria-hidden="true"></div>
+
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="terminal-label"><span class="live-dot"></span>SYSTEM ONLINE · PERSONAL WORKSPACE 2026</p>
+          <h1>把想法，<br><span class="line2"><span class="gradient-text">做成能用的东西</span><span class="cursor">_</span></span></h1>
+          <p class="hero-desc">自己写着顺手的小工具。<br>全部在本机运行，不上传文件，免费下载。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-hero" href="#software">进入作品区 <span class="hero-arrow">→</span></a>
+          </div>
+          <div class="hero-facts">
+            <div><strong>02</strong><span>款作品</span></div>
+            <div><strong>100%</strong><span>本地运行</span></div>
+            <div><strong>¥0</strong><span>免费下载</span></div>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="glass-card">
+            <div class="glass-top">
+              <span class="avatar-hex">SH</span>
+              <div class="glass-id"><b>SadHenanese</b><span>tool maker / tinkerer</span></div>
+              <span class="online">● ONLINE</span>
+            </div>
+            <div class="waveform">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="glass-tags"><span class="pill pill-mono">TOOLS</span><span class="pill pill-mono">AUDIO</span><span class="pill pill-mono">AUTOMATION</span></div>
+          </div>
+        </div>
+      </div>
+
+      <a class="scroll-cue" href="#software" aria-label="向下滚动，查看作品">
+        <span class="cue-label">向下滚动 · 看看我做了什么</span>
+        <span class="cue-mouse"><span class="cue-dot"></span></span>
+      </a>
+    </section>
+
+    <!-- 作品 -->
+    <section class="works section" id="software">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <p class="terminal-label">01 / WORKS</p>
+            <h2>我的软件<span class="accent-dot">.</span></h2>
+            <p>自己用着顺手，就顺手放出来了。下载按钮会自动指向最新版本。</p>
+          </div>
+          <div class="work-jumps" aria-label="作品快捷入口">
+            <a href="#work-sound-lyzer"><b>01</b> SOUND-LYZER <i>→</i></a>
+            <a href="#work-bgm-finder"><b>02</b> BGM FINDER <i>→</i></a>
+          </div>
+        </div>
+
+        <div class="works-grid">
+          <!-- TODO: 替换成你自己的软件信息；下载逻辑由 data-repo 驱动 -->
+          <article class="work-card theme-violet reveal" id="work-sound-lyzer" data-repo="SadHenanese/SOUND-LYZER" data-asset-url="https://github.com/SadHenanese/SOUND-LYZER/releases/download/v1.0.0/SOUND-LYZER-v1.0.0-win64.zip" data-asset-size="135 MB" data-asset-platform="win">
+            <a class="work-preview" href="works/sound-lyzer/index.html" aria-label="进入 SOUND-LYZER 官网">
+              <div class="preview-grid"></div>
+              <div class="preview-window">
+                <div class="pw-bar"><i></i><i></i><i></i><span>SOUND-LYZER / analysis</span></div>
+                <div class="pw-body">
+                  <span class="pw-label">INTEGRATED LOUDNESS</span>
+                  <b class="pw-value">-14.0 <small>LUFS</small></b>
+                  <div class="wave-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+              </div>
+              <span class="preview-badge"><i></i>RELEASED</span>
+              <span class="preview-cta" aria-hidden="true"><span>访问官网 ↗</span></span>
+            </a>
+            <div class="work-body">
+              <div class="work-title-row">
+                <span class="work-index">01</span>
+                <span class="work-icon">S</span>
+                <div><h3><a href="works/sound-lyzer/index.html">SOUND-LYZER</a></h3><span class="work-kind">AUDIO TOOL · WINDOWS</span></div>
+              </div>
+              <p class="work-desc">本地批量响度测量工具。拖入音视频，按 EBU R128 测 LUFS / LRA / dBTP，导出 CSV 报告，文件不上传服务器。</p>
+              <div class="work-tags"><span class="pill">免安装</span><span class="pill">批量处理</span><span class="pill">CSV 导出</span></div>
+              <div class="work-meta">
+                <span>VERSION <b class="soft-version">v1.0.0</b></span>
+                <span>SIZE <b class="soft-status">135 MB</b></span>
+              </div>
+              <div class="work-actions">
+                <a class="btn btn-primary soft-download" href="https://github.com/SadHenanese/SOUND-LYZER/releases" target="_blank" rel="noopener noreferrer" data-release-link>下载最新版 →</a>
+                <a class="btn btn-ghost" href="works/sound-lyzer/index.html">官网 ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="work-card theme-cyan reveal" id="work-bgm-finder" data-repo="SadHenanese/Fusion-BGM-Index" data-soon="true">
+            <a class="work-preview" href="works/bgm-finder/index.html" aria-label="进入 BGM Finder 官网">
+              <div class="preview-grid"></div>
+              <div class="preview-window">
+                <div class="pw-bar"><i></i><i></i><i></i><span>BGM Finder / search</span></div>
+                <div class="pw-body">
+                  <span class="pw-label">SEARCH QUERY</span>
+                  <b class="pw-value">lofi <small>beats</small></b>
+                  <div class="wave-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+              </div>
+              <span class="preview-badge is-soon"><i></i>COMING SOON</span>
+              <span class="preview-cta" aria-hidden="true"><span>访问官网 ↗</span></span>
+            </a>
+            <div class="work-body">
+              <div class="work-title-row">
+                <span class="work-index">02</span>
+                <span class="work-icon">B</span>
+                <div><h3><a href="works/bgm-finder/index.html">BGM Finder</a></h3><span class="work-kind">MUSIC TOOL · CROSS PLATFORM</span></div>
+              </div>
+              <p class="work-desc">跨平台音乐聚合搜索桌面工具。把找 BGM 这件事变成一个本地应用，快速聚合多个来源的搜索结果。</p>
+              <div class="work-tags"><span class="pill">桌面应用</span><span class="pill">聚合搜索</span><span class="pill">跨平台</span></div>
+              <div class="work-meta">
+                <span>VERSION <b class="soft-version">v1.0.0</b></span>
+                <span>STATUS <b class="soft-status">即将上线</b></span>
+              </div>
+              <div class="work-actions">
+                <a class="btn btn-primary soft-download" data-release-link aria-disabled="true">即将上线</a>
+                <a class="btn btn-ghost" href="works/bgm-finder/index.html">官网 ↗</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <span><span class="mono">SH.</span> &copy; <span id="year">2026</span> SadHenanese — made with curiosity.</span>
+      <a class="footer-top" href="#top">BACK TO TOP ↑</a>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

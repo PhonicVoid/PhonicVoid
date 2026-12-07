@@ -50,7 +50,7 @@
     reveals.forEach(function (item) { item.classList.add("is-visible"); });
   }
 
-  /* 导航高亮：首屏 HOME，作品区 WORKS（基于滚动位置，上下滚动都可靠） */
+  /* 导航高亮：首屏 HOME，项目区 PROJECTS（基于滚动位置，上下滚动都可靠） */
   (function () {
     var home = document.querySelector('.nav-link[href="#top"]');
     var worksLink = document.querySelector('.nav-link[href="#software"]');
@@ -59,7 +59,7 @@
     var ticking = false;
     var worksTop = works.offsetTop; // 缓存，避免每帧读布局
     function update() {
-      // 作品区顶部越过视口中线即视为进入作品区
+      // 项目区顶部越过视口中线即视为进入项目区
       var inWorks = window.scrollY + window.innerHeight * 0.5 >= worksTop;
       home.classList.toggle("active", !inWorks);
       worksLink.classList.toggle("active", inWorks);

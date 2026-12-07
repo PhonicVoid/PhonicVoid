@@ -20,7 +20,24 @@
 
       <nav class="main-nav" aria-label="主导航">
         <a class="nav-link nav-home active" href="#top" aria-current="page">HOME</a>
-        <a class="nav-link nav-works" href="#software">PROJECTS</a>
+
+        <div class="nav-group">
+          <a class="nav-link nav-works" href="#software" aria-haspopup="true" aria-controls="menu-projects">PROJECTS</a>
+          <div class="nav-menu" id="menu-projects">
+            <a href="works/sound-lyzer/index.html"><b>01</b><span>SOUND-LYZER<small>桌面版 · 批量响度测量</small></span></a>
+            <a href="works/bgm-finder/index.html"><b>02</b><span>BGM Finder<small>音乐聚合搜索 · 即将上线</small></span></a>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <a class="nav-link nav-tools" href="#tools" aria-haspopup="true" aria-controls="menu-tools">TOOLS</a>
+          <div class="nav-menu" id="menu-tools">
+            <a href="tools/sound-lyzer/index.html"><b>01</b><span>SOUND-LYZER WEB<small>浏览器响度测量</small></span></a>
+            <a href="tools/paste-organizer/index.html"><b>02</b><span>复制粘贴整理器<small>文字拆条 · 链接配对</small></span></a>
+            <div class="nav-menu-soon"><b>03</b><span>波形对比预览<small>即将上线</small></span></div>
+            <div class="nav-menu-soon"><b>04</b><span>音频格式速转<small>即将上线</small></span></div>
+          </div>
+        </div>
       </nav>
     </div>
   </header>
@@ -151,6 +168,65 @@
                 <a class="btn btn-ghost" href="works/bgm-finder/index.html">官网 ↗</a>
               </div>
             </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 在线工具箱 -->
+    <section class="tools section" id="tools">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <p class="terminal-label">02 / ONLINE TOOLS</p>
+            <h2>在线工具箱<span class="accent-dot">.</span></h2>
+            <p>打开浏览器就能用，不用下载安装。下面这些正在路上，先占个位。</p>
+          </div>
+        </div>
+
+        <div class="tools-grid">
+          <article class="tool-card is-live reveal">
+            <div class="tool-icon-row">
+              <span class="tool-icon">S</span>
+              <span class="preview-badge"><i></i>ONLINE</span>
+            </div>
+            <h3>SOUND-LYZER · WEB</h3>
+            <p class="tool-desc">拖入音视频，直接在浏览器里测 LUFS / LRA / dBTP。文件不上传服务器，打开就能用。</p>
+            <div class="work-tags"><span class="pill">无需安装</span><span class="pill">本地处理</span><span class="pill">EBU R128</span></div>
+            <a class="btn btn-primary" href="tools/sound-lyzer/index.html">打开工具 →</a>
+          </article>
+
+          <article class="tool-card is-live theme-green reveal">
+            <div class="tool-icon-row">
+              <span class="tool-icon">P</span>
+              <span class="preview-badge"><i></i>ONLINE</span>
+            </div>
+            <h3>复制粘贴整理器</h3>
+            <p class="tool-desc">粘贴一段文字，自动拆成一条条，点一下就复制。还支持链接与评论配对、标记出错条目。</p>
+            <div class="work-tags"><span class="pill">文字整理</span><span class="pill">链接配对</span><span class="pill">本地处理</span></div>
+            <a class="btn btn-primary" href="tools/paste-organizer/index.html">打开工具 →</a>
+          </article>
+
+          <article class="tool-card theme-cyan reveal">
+            <div class="tool-icon-row">
+              <span class="tool-icon">02</span>
+              <span class="preview-badge is-soon"><i></i>COMING SOON</span>
+            </div>
+            <h3>波形对比预览</h3>
+            <p class="tool-desc">两段音频并排看波形、对齐时间点，做音效替换和 A/B 对照时省点事。</p>
+            <div class="work-tags"><span class="pill">双轨对照</span><span class="pill">时间对齐</span></div>
+            <a class="btn btn-primary" aria-disabled="true">即将上线</a>
+          </article>
+
+          <article class="tool-card theme-amber reveal">
+            <div class="tool-icon-row">
+              <span class="tool-icon">03</span>
+              <span class="preview-badge is-soon"><i></i>COMING SOON</span>
+            </div>
+            <h3>音频格式速转</h3>
+            <p class="tool-desc">常见音频格式之间快速转换，批量拖入、本地处理，不上传服务器。</p>
+            <div class="work-tags"><span class="pill">批量转换</span><span class="pill">本地处理</span></div>
+            <a class="btn btn-primary" aria-disabled="true">即将上线</a>
           </article>
         </div>
       </div>

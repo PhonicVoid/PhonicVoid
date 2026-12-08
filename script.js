@@ -124,21 +124,54 @@
     reveals.forEach(function (item) { item.classList.add("is-visible"); });
   }
 
-  /* 导航高亮：首屏 HOME → 项目区 PROJECTS → 工具区 TOOLS（基于滚动位置） */
+  /* 作品筛选：一个列表，按能力显示桌面软件 / 在线工具 */
+  (function () {
+    var chips = document.querySelectorAll(".filter-chip[data-filter]");
+    var cards = document.querySelectorAll(".works-grid .work-card[data-kind]");
+    if (!chips.length || !cards.length) return;
+
+    function apply(filter) {
+      chips.forEach(function (chip) {
+        var active = chip.getAttribute("data-filter") === filter;
+        chip.classList.toggle("is-active", active);
+        chip.setAttribute("aria-pressed", String(active));
+      });
+      cards.forEach(function (card) {
+        var kinds = (card.getAttribute("data-kind") || "").split(/\s+/);
+        card.hidden = filter !== "all" && kinds.indexOf(filter) === -1;
+      });
+    }
+
+    chips.forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        apply(chip.getAttribute("data-filter"));
+      });
+    });
+
+    // 导航直达某张卡片时先恢复完整列表，避免目标卡片正处于被筛掉的状态
+    document.querySelectorAll('.nav-menu a[href^="#work-"]').forEach(function (link) {
+      link.addEventListener("click", function () { apply("all"); });
+    });
+
+    // 兼容旧链接 #tools：进入页面时直接切到在线工具
+    if (window.location.hash === "#tools") apply("web");
+    window.addEventListener("hashchange", function () {
+      if (window.location.hash === "#tools") apply("web");
+    });
+  })();
+
+  /* 导航高亮：首屏 HOME → 作品区 WORKS（基于滚动位置） */
   (function () {
     var links = {
       home: document.querySelector('.nav-link[href="#top"]'),
-      works: document.querySelector('.nav-link[href="#software"]'),
-      tools: document.querySelector('.nav-link[href="#tools"]')
+      works: document.querySelector('.nav-link[href="#software"]')
     };
     var works = document.getElementById("software");
-    var tools = document.getElementById("tools");
-    if (!links.home || !links.works || !links.tools || !works || !tools) return;
+    if (!links.home || !links.works || !works) return;
     var ticking = false;
-    var worksTop = 0, toolsTop = 0;
+    var worksTop = 0;
     function measure() {
       worksTop = works.offsetTop;
-      toolsTop = tools.offsetTop;
     }
     function mark(current) {
       Object.keys(links).forEach(function (key) {
@@ -152,9 +185,7 @@
     function update() {
       var y = window.scrollY + window.innerHeight * 0.5;
       // 区块顶部越过视口中线即视为进入该区块
-      if (y >= toolsTop) mark("tools");
-      else if (y >= worksTop) mark("works");
-      else mark("home");
+      mark(y >= worksTop ? "works" : "home");
       ticking = false;
     }
     window.addEventListener("scroll", function () {

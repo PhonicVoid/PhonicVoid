@@ -25,7 +25,7 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.theme-violet { --accent: #8b5cf6; --accent-2: #a78bfa; --accent-rgb: 139 92 246; --grad-accent: linear-gradient(100deg, #8b5cf6, #6366f1 45%, #22d3ee); }
+.theme-violet { --accent: #8b5cf6; --accent-2: #a78bfa; --accent-rgb: 139 92 246; --grad-accent: linear-gradient(100deg, #8b5cf6, #4f46e5 45%, #22d3ee); }
 .theme-cyan { --accent: #22d3ee; --accent-2: #67e8f9; --accent-rgb: 34 211 238; --grad-accent: linear-gradient(100deg, #0891b2, #22d3ee 55%, #67e8f9); }
 
 /* ---------- 基础 ---------- */

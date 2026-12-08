@@ -22,20 +22,10 @@
         <a class="nav-link nav-home active" href="#top" aria-current="page">HOME</a>
 
         <div class="nav-group">
-          <a class="nav-link nav-works" href="#software" aria-haspopup="true" aria-controls="menu-projects">PROJECTS</a>
-          <div class="nav-menu" id="menu-projects">
-            <a href="works/sound-lyzer/index.html"><b>01</b><span>SOUND-LYZER<small>桌面版 · 批量响度测量</small></span></a>
-            <a href="works/bgm-finder/index.html"><b>02</b><span>BGM Finder<small>音乐聚合搜索 · 即将上线</small></span></a>
-          </div>
-        </div>
-
-        <div class="nav-group">
-          <a class="nav-link nav-tools" href="#tools" aria-haspopup="true" aria-controls="menu-tools">TOOLS</a>
-          <div class="nav-menu" id="menu-tools">
-            <a href="tools/sound-lyzer/index.html"><b>01</b><span>SOUND-LYZER WEB<small>浏览器响度测量</small></span></a>
-            <a href="tools/paste-organizer/index.html"><b>02</b><span>复制粘贴整理器<small>文字拆条 · 链接配对</small></span></a>
-            <div class="nav-menu-soon"><b>03</b><span>波形对比预览<small>即将上线</small></span></div>
-            <div class="nav-menu-soon"><b>04</b><span>音频格式速转<small>即将上线</small></span></div>
+          <a class="nav-link nav-works" href="#software" aria-haspopup="true" aria-controls="menu-works">WORKS</a>
+          <div class="nav-menu" id="menu-works">
+            <a href="#work-sound-lyzer"><b>01</b><span>SOUND-LYZER<small>桌面软件 · 网页版</small></span></a>
+            <a href="#work-paste-organizer"><b>02</b><span>复制粘贴整理器<small>网页版 · 安卓 App</small></span></a>
           </div>
         </div>
       </nav>
@@ -53,14 +43,14 @@
         <div class="hero-copy">
           <p class="terminal-label"><span class="live-dot"></span>SYSTEM ONLINE · PERSONAL WORKSPACE 2026</p>
           <h1>把想法，<br><span class="line2"><span class="gradient-text">做成能用的东西</span><span class="cursor">_</span></span></h1>
-          <p class="hero-desc">自己写着顺手的小工具。<br>全部在本机运行，不上传文件，免费下载。</p>
+          <p class="hero-desc">桌面软件和打开浏览器就能用的小工具。<br>全部本地处理，不上传文件，免费使用。</p>
           <div class="hero-actions">
-            <a class="btn btn-primary btn-hero" href="#software">进入项目区 <span class="hero-arrow">→</span></a>
+            <a class="btn btn-primary btn-hero" href="#software">看看作品 <span class="hero-arrow">→</span></a>
           </div>
           <div class="hero-facts">
-            <div><strong>02</strong><span>款项目</span></div>
-            <div><strong>100%</strong><span>本地运行</span></div>
-            <div><strong>¥0</strong><span>免费下载</span></div>
+            <div><strong>02</strong><span>款作品</span></div>
+            <div><strong>100%</strong><span>本地处理</span></div>
+            <div><strong>¥0</strong><span>免费使用</span></div>
           </div>
         </div>
 
@@ -87,24 +77,25 @@
       </a>
     </section>
 
-    <!-- 项目 -->
+    <!-- 作品：桌面软件 + 在线工具，统一入口，按能力筛选 -->
     <section class="works section" id="software">
       <div class="container">
         <div class="section-head">
           <div class="section-head-copy">
-            <p class="terminal-label">01 / PROJECTS</p>
-            <h2>我的项目<span class="accent-dot">.</span></h2>
-            <p>自己用着顺手，就顺手放出来了。下载按钮会自动指向最新版本。</p>
+            <p class="terminal-label">01 / WORKS</p>
+            <h2>我的作品<span class="accent-dot">.</span></h2>
+            <p>桌面软件和即开即用的网页工具都在这里。点筛选，只看你需要的那一类。</p>
           </div>
-          <div class="work-jumps" aria-label="项目快捷入口">
-            <a href="#work-sound-lyzer"><b>01</b> SOUND-LYZER <i>→</i></a>
-            <a href="#work-bgm-finder"><b>02</b> BGM FINDER <i>→</i></a>
+          <div class="work-filters" role="group" aria-label="作品筛选">
+            <button class="filter-chip is-active" type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button class="filter-chip" type="button" data-filter="app" aria-pressed="false">桌面软件</button>
+            <button class="filter-chip" id="tools" type="button" data-filter="web" aria-pressed="false">在线工具</button>
           </div>
         </div>
 
         <div class="works-grid">
-          <!-- TODO: 替换成你自己的项目信息；下载逻辑由 data-repo 驱动 -->
-          <article class="work-card theme-violet reveal" id="work-sound-lyzer" data-repo="SadHenanese/SOUND-LYZER" data-asset-url="https://github.com/SadHenanese/SOUND-LYZER/releases/download/v1.0.0/SOUND-LYZER-v1.0.0-win64.zip" data-asset-size="135 MB" data-asset-platform="win">
+          <!-- 桌面 + 网页双入口：只显示真实存在的按钮，标题/预览图仍指向官网 -->
+          <article class="work-card theme-violet reveal" id="work-sound-lyzer" data-kind="app web" data-repo="SadHenanese/SOUND-LYZER" data-asset-url="https://github.com/SadHenanese/SOUND-LYZER/releases/download/v1.0.0/SOUND-LYZER-v1.0.0-win64.zip" data-asset-size="135 MB" data-asset-platform="win">
             <a class="work-preview" href="works/sound-lyzer/index.html" aria-label="进入 SOUND-LYZER 官网">
               <div class="preview-grid"></div>
               <div class="preview-window">
@@ -122,7 +113,8 @@
               <div class="work-title-row">
                 <span class="work-index">01</span>
                 <span class="work-icon">S</span>
-                <div><h3><a href="works/sound-lyzer/index.html">SOUND-LYZER</a></h3><span class="work-kind">AUDIO TOOL · WINDOWS</span></div>
+                <div><h3><a href="works/sound-lyzer/index.html">SOUND-LYZER</a></h3><span class="work-kind">AUDIO TOOL · LOUDNESS</span></div>
+                <span class="work-form">DESKTOP + WEB</span>
               </div>
               <p class="work-desc">本地批量响度测量工具。拖入音视频，按 EBU R128 测 LUFS / LRA / dBTP，导出 CSV 报告，文件不上传服务器。</p>
               <div class="work-tags"><span class="pill">免安装</span><span class="pill">批量处理</span><span class="pill">CSV 导出</span></div>
@@ -131,106 +123,51 @@
                 <span>SIZE <b class="soft-status">135 MB</b></span>
               </div>
               <div class="work-actions">
-                <a class="btn btn-primary soft-download" href="https://github.com/SadHenanese/SOUND-LYZER/releases" target="_blank" rel="noopener noreferrer" data-release-link>下载最新版 →</a>
-                <a class="btn btn-ghost" href="works/sound-lyzer/index.html">官网 ↗</a>
+                <a class="entry entry-download soft-download" href="https://github.com/SadHenanese/SOUND-LYZER/releases" target="_blank" rel="noopener noreferrer" data-release-link>下载最新版 →</a>
+                <a class="entry entry-web" href="tools/sound-lyzer/index.html">网页版 ↗</a>
               </div>
             </div>
           </article>
 
-          <article class="work-card theme-cyan reveal" id="work-bgm-finder" data-repo="SadHenanese/Fusion-BGM-Index" data-soon="true">
-            <a class="work-preview" href="works/bgm-finder/index.html" aria-label="进入 BGM Finder 官网">
+          <!-- 网页 + 安卓 App 双入口 -->
+          <article class="work-card theme-green reveal" id="work-paste-organizer" data-kind="web">
+            <a class="work-preview" href="tools/paste-organizer/index.html" aria-label="打开复制粘贴整理器">
               <div class="preview-grid"></div>
               <div class="preview-window">
-                <div class="pw-bar"><i></i><i></i><i></i><span>BGM Finder / search</span></div>
+                <div class="pw-bar"><i></i><i></i><i></i><span>paste / organizer</span></div>
                 <div class="pw-body">
-                  <span class="pw-label">SEARCH QUERY</span>
-                  <b class="pw-value">lofi <small>beats</small></b>
+                  <span class="pw-label">PASTE TEXT · SPLIT</span>
+                  <b class="pw-value">12 <small>条已整理</small></b>
                   <div class="wave-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                 </div>
               </div>
-              <span class="preview-badge is-soon"><i></i>COMING SOON</span>
-              <span class="preview-cta" aria-hidden="true"><span>访问官网 ↗</span></span>
+              <span class="preview-badge"><i></i>ONLINE</span>
+              <span class="preview-cta" aria-hidden="true"><span>打开工具 ↗</span></span>
             </a>
             <div class="work-body">
               <div class="work-title-row">
                 <span class="work-index">02</span>
-                <span class="work-icon">B</span>
-                <div><h3><a href="works/bgm-finder/index.html">BGM Finder</a></h3><span class="work-kind">MUSIC TOOL · CROSS PLATFORM</span></div>
+                <span class="work-icon">P</span>
+                <div><h3><a href="tools/paste-organizer/index.html">复制粘贴整理器</a></h3><span class="work-kind">WEB TOOL · TEXT</span></div>
+                <span class="work-form">WEB + APK</span>
               </div>
-              <p class="work-desc">跨平台音乐聚合搜索桌面工具。把找 BGM 这件事变成一个本地应用，快速聚合多个来源的搜索结果。</p>
-              <div class="work-tags"><span class="pill">桌面应用</span><span class="pill">聚合搜索</span><span class="pill">跨平台</span></div>
+              <p class="work-desc">粘贴一段文字，自动拆成一条条，点一下就复制。还支持链接与评论配对、标记出错条目。</p>
+              <div class="work-tags"><span class="pill">网页即用</span><span class="pill">可装 App</span><span class="pill">本地处理</span></div>
               <div class="work-meta">
-                <span>VERSION <b class="soft-version">v1.0.0</b></span>
-                <span>STATUS <b class="soft-status">即将上线</b></span>
+                <span>VERSION <b>1.1.1</b></span>
+                <span>SIZE <b>29 KB</b></span>
               </div>
               <div class="work-actions">
-                <a class="btn btn-primary soft-download" data-release-link aria-disabled="true">即将上线</a>
-                <a class="btn btn-ghost" href="works/bgm-finder/index.html">官网 ↗</a>
+                <a class="entry entry-download" href="downloads/paste-organizer-1.1.1.apk" download="复制粘贴整理器-1.1.1.apk">下载 APK →</a>
+                <a class="entry entry-web" href="tools/paste-organizer/index.html">网页版 ↗</a>
               </div>
             </div>
           </article>
+
         </div>
       </div>
     </section>
 
-    <!-- 在线工具箱 -->
-    <section class="tools section" id="tools">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-head-copy">
-            <p class="terminal-label">02 / ONLINE TOOLS</p>
-            <h2>在线工具箱<span class="accent-dot">.</span></h2>
-            <p>打开浏览器就能用，不用下载安装。下面这些正在路上，先占个位。</p>
-          </div>
-        </div>
-
-        <div class="tools-grid">
-          <article class="tool-card is-live reveal">
-            <div class="tool-icon-row">
-              <span class="tool-icon">S</span>
-              <span class="preview-badge"><i></i>ONLINE</span>
-            </div>
-            <h3>SOUND-LYZER · WEB</h3>
-            <p class="tool-desc">拖入音视频，直接在浏览器里测 LUFS / LRA / dBTP。文件不上传服务器，打开就能用。</p>
-            <div class="work-tags"><span class="pill">无需安装</span><span class="pill">本地处理</span><span class="pill">EBU R128</span></div>
-            <a class="btn btn-primary" href="tools/sound-lyzer/index.html">打开工具 →</a>
-          </article>
-
-          <article class="tool-card is-live theme-green reveal">
-            <div class="tool-icon-row">
-              <span class="tool-icon">P</span>
-              <span class="preview-badge"><i></i>ONLINE</span>
-            </div>
-            <h3>复制粘贴整理器</h3>
-            <p class="tool-desc">粘贴一段文字，自动拆成一条条，点一下就复制。还支持链接与评论配对、标记出错条目。</p>
-            <div class="work-tags"><span class="pill">文字整理</span><span class="pill">链接配对</span><span class="pill">本地处理</span></div>
-            <a class="btn btn-primary" href="tools/paste-organizer/index.html">打开工具 →</a>
-          </article>
-
-          <article class="tool-card theme-cyan reveal">
-            <div class="tool-icon-row">
-              <span class="tool-icon">02</span>
-              <span class="preview-badge is-soon"><i></i>COMING SOON</span>
-            </div>
-            <h3>波形对比预览</h3>
-            <p class="tool-desc">两段音频并排看波形、对齐时间点，做音效替换和 A/B 对照时省点事。</p>
-            <div class="work-tags"><span class="pill">双轨对照</span><span class="pill">时间对齐</span></div>
-            <a class="btn btn-primary" aria-disabled="true">即将上线</a>
-          </article>
-
-          <article class="tool-card theme-amber reveal">
-            <div class="tool-icon-row">
-              <span class="tool-icon">03</span>
-              <span class="preview-badge is-soon"><i></i>COMING SOON</span>
-            </div>
-            <h3>音频格式速转</h3>
-            <p class="tool-desc">常见音频格式之间快速转换，批量拖入、本地处理，不上传服务器。</p>
-            <div class="work-tags"><span class="pill">批量转换</span><span class="pill">本地处理</span></div>
-            <a class="btn btn-primary" aria-disabled="true">即将上线</a>
-          </article>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer class="site-footer">

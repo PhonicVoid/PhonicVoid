@@ -3,9 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>复制粘贴整理器</title>
+<meta name="description" content="复制粘贴整理器 —— 粘贴一段文字自动拆成一条条，点一下即可复制；还支持链接与评论配对、标记出错条目。全部在本地处理，不上传。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234ade80'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='%230b0d12' font-family='monospace'%3EP%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b0d12">
+<title>复制粘贴整理器 · WEB</title>
 <style>
   :root {
+    /* 让原生滚动条 / 表单控件跟随深色，避免 WebView 里出现白色闪块 */
+    color-scheme: dark;
     --bg: #0b0d12;
     --bg-glow: #121a2a;
     --panel: #151923;
@@ -21,9 +26,14 @@
     --success-dim: rgba(95,211,154,.12);
     --flag: #f0a742;
     --flag-dim: rgba(240,167,66,.12);
+    --danger: #e07a7a;
+    --danger-dim: rgba(224,122,122,.1);
     --radius: 10px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* 去掉 WebView 默认的灰色点按高亮，反馈全部由自定义 :active 提供 */
+  button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   ::selection { background: rgba(107,157,255,.32); color: #fff; }
   ::-webkit-scrollbar { width: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -40,14 +50,17 @@
     font-size: 14px;
     line-height: 1.6;
     min-height: 100vh;
-    padding: 46px 20px 64px;
+    padding: 0 0 64px;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  .wrap { max-width: 680px; margin: 0 auto; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 28px 20px 0; }
 
   header { margin-bottom: 18px; }
+  .hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   h1 { font-size: 17px; font-weight: 600; letter-spacing: .4px; }
+  .save { color: var(--faint); font-size: 11px; white-space: nowrap; opacity: 0; transition: opacity .25s; }
+  .save.on { opacity: 1; }
   .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
 
   /* 模式切换 */
@@ -72,6 +85,7 @@
     transition: color .16s, background .16s, box-shadow .16s;
   }
   .mode:hover { color: var(--text); }
+  .mode:active { background: var(--panel-2); color: var(--text); }
   .mode.active {
     background: var(--panel-2);
     color: var(--text);
@@ -98,25 +112,47 @@
   .field + .field { margin-top: 13px; }
   .flabel { display: block; color: var(--muted); font-size: 12px; margin: 0 2px 7px; }
 
-  .bar {
+  /* 输入框工具条：标签 + 粘贴/清除/复制 */
+  .frow {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 15px 2px 11px;
+    gap: 10px;
+    margin: 0 2px 7px;
   }
-  .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .ghost {
+  .frow .flabel { margin: 0; }
+  .tools { display: flex; gap: 5px; flex: none; }
+  .mini {
     background: transparent;
     border: 1px solid var(--border);
     color: var(--muted);
+    font-family: inherit;
     font-size: 12px;
-    padding: 6px 13px;
-    border-radius: 7px;
+    line-height: 1.5;
+    padding: 4px 10px;
+    border-radius: 6px;
     cursor: pointer;
-    transition: color .16s, border-color .16s, background .16s;
+    transition: color .12s, border-color .12s, background .12s;
+    user-select: none;
+    -webkit-user-select: none;
+    white-space: nowrap;
+    /* 宽度按最长提示文案（4 个汉字）固定，状态文字变化时不抖动 */
+    min-width: 70px;
+    text-align: center;
   }
-  .ghost:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.03); }
-  .ghost.done { color: var(--success); border-color: rgba(95,211,154,.5); background: var(--success-dim); }
+  .mini:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.03); }
+  .mini:active { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.1); }
+  /* 清除是破坏性操作：放最右 + 克制的红色提示，降低误触概率 */
+  .mini.danger { color: #cf8a8a; border-color: rgba(224,122,122,.3); }
+  .mini.danger:hover { color: #e59a9a; border-color: rgba(224,122,122,.5); background: var(--danger-dim); }
+  .mini.danger:active { color: #ffb3b3; border-color: rgba(224,122,122,.6); background: rgba(224,122,122,.16); }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    margin: 14px 2px 10px;
+  }
+  .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
   .list { display: flex; flex-direction: column; gap: 9px; }
   .item {
@@ -146,34 +182,45 @@
     min-width: 20px;
     text-align: right;
     user-select: none;
+    /* 多行条目里序号跟着首行，不要浮在整块中间 */
+    align-self: flex-start;
+    margin-top: 2px;
   }
-  .txt { flex: 1; color: var(--text); word-break: break-word; }
+  .txt { flex: 1; color: var(--text); word-break: break-word; min-width: 0; }
 
   /* 按钮：复制 / 打开 共用外观 */
   .copy, .open {
     flex: none;
     background: var(--panel-2);
     border: 1px solid var(--border);
-    color: var(--muted);
+    color: #b6c0d0;
     font-size: 12px;
     font-family: inherit;
     line-height: 1.6;
     padding: 6px 13px;
     border-radius: 7px;
     cursor: pointer;
-    transition: color .16s, border-color .16s, background .16s;
-    min-width: 54px;
+    transition: color .12s, border-color .12s, background .12s;
+    /* 宽度按最长状态文案「复制失败」（4 个汉字）固定，点击后不抖动 */
+    min-width: 76px;
     text-align: center;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     user-select: none;
+    -webkit-user-select: none;
+    white-space: nowrap;
   }
   .copy:hover:not(:disabled), .open:hover:not(.off) {
     color: var(--text);
     border-color: var(--border-hover);
     background: #232b38;
+  }
+  .copy:active:not(:disabled), .open:active:not(.off) {
+    color: var(--text);
+    border-color: var(--border-hover);
+    background: #2b3546;
   }
   .copy.done {
     color: var(--success);
@@ -194,12 +241,16 @@
     padding: 6px 11px;
     border-radius: 7px;
     cursor: pointer;
-    transition: color .16s, border-color .16s, background .16s;
-    min-width: 54px;
+    transition: color .12s, border-color .12s, background .12s;
+    /* 宽度按「已标记」3 个汉字固定 */
+    min-width: 60px;
     text-align: center;
     user-select: none;
+    -webkit-user-select: none;
+    white-space: nowrap;
   }
   .flag:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.03); }
+  .flag:active { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.1); }
   .flag.on {
     color: var(--flag);
     border-color: rgba(240,167,66,.55);
@@ -233,12 +284,23 @@
     padding: 11px 12px;
   }
   .prow + .prow { border-top: 1px solid var(--border); }
-  .pno { color: var(--faint); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; user-select: none; }
+  .pno {
+    color: var(--faint);
+    font-size: 12px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    /* 同 .no：多行时贴首行 */
+    align-self: flex-start;
+    margin-top: 1px;
+  }
   .plabel { color: var(--muted); font-size: 12px; }
   .ptext { color: var(--text); font-size: 13px; word-break: break-word; min-width: 0; }
   .ptext.link { color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ptext.none { color: var(--faint); }
   .acts { display: flex; gap: 6px; justify-content: flex-end; }
+  /* 评论行的「复制」是 grid 直接子项，默认 stretch 会被拉成链接行按钮组的宽度 */
+  .prow > .copy { justify-self: end; }
 
   .empty {
     color: var(--faint);
@@ -249,32 +311,150 @@
     border-radius: var(--radius);
   }
 
+  /* 底部提示条（清除后可撤销） */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%) translateY(8px);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #232b38;
+    border: 1px solid var(--border-hover);
+    color: var(--text);
+    font-size: 12px;
+    padding: 9px 15px;
+    border-radius: 9px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+    z-index: 30;
+    max-width: calc(100vw - 32px);
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  .toast-act {
+    background: transparent;
+    border: 0;
+    color: var(--accent);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 0;
+    flex: none;
+  }
+  .toast-act:hover { text-decoration: underline; }
+  .toast-act:active { opacity: .6; }
+
   [hidden] { display: none !important; }
 
   @media (max-width: 520px) {
-    body { padding: 30px 14px 44px; }
+    body { padding: 0 0 44px; }
+    .wrap { padding: 22px 14px 0; }
     .item { padding: 10px 10px 10px 12px; gap: 9px; }
-    .prow { grid-template-columns: 20px 32px 1fr auto; gap: 7px; padding: 9px; }
-    .flag { min-width: 0; padding: 6px 9px; }
+    /* 窄屏放不下「编号+标签+链接+打开/复制/标记」，改成 flex 自然换行：
+       链接行按钮组整体落到第二行，链接文字才有可读宽度；评论行仍是一行。 */
+    .prow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px;
+    }
+    .prow .pno { flex: none; width: 20px; }
+    .prow .plabel { flex: none; width: 32px; }
+    .prow .ptext { flex: 1 1 100px; min-width: 0; }
+    .prow .acts { margin-left: auto; }
+    .prow > .copy { margin-left: auto; }
+    .flag { min-width: 56px; padding: 6px 9px; }
+    .copy, .open { min-width: 70px; padding: 6px 10px; }
+    .mini { min-width: 68px; }
   }
-
-  /* 与站点统一的头部 */
-  .site-header { position: sticky; top: 0; z-index: 60; height: 70px; background: rgba(8, 9, 15, 0.94); border-bottom: 1px solid rgba(255,255,255,.06); }
-  .header-inner { max-width: 680px; height: 100%; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 18px; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #e9ecf3; text-decoration: none; }
-  .brand-mark { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(135deg, #a78bfa, #22d3ee); color: #08090f; font-family: ui-monospace, monospace; font-size: 12px; font-weight: 800; }
-  .brand small { display: block; color: #8d97a9; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 400; line-height: 1.3; letter-spacing: .04em; }
-  .back-link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 8px 12px; border-radius: 8px; color: #8d97a9; font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.4; white-space: nowrap; text-decoration: none; transition: color .2s, background .2s; }
-  .back-link:hover { color: #e9ecf3; background: rgba(139,92,246,.12); }
+  /* ── 站点外壳：与其它工具页保持一致（不参与应用自身的样式） ── */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    height: 70px;
+    background: rgba(8, 9, 15, .94);
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+  .header-inner {
+    max-width: 680px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #e9ecf3;
+    text-decoration: none;
+  }
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #a78bfa, #22d3ee);
+    color: #08090f;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .brand small {
+    display: block;
+    color: #8d97a9;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: .04em;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: #8d97a9;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: color .2s, background .2s;
+  }
+  .back-link:hover { color: #e9ecf3; background: rgba(139, 92, 246, .12); }
   .back-short { display: none; }
-  body { padding-top: 0; }
-  .toollabel { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; color: #a78bfa; font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: .13em; }
+  .toollabel {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 18px;
+    color: #a78bfa;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: .13em;
+  }
   .toollabel i { width: 7px; height: 7px; border-radius: 50%; background: #5fd39a; }
   @media (max-width: 520px) {
     .header-inner { padding: 0 14px; }
     .back-short { display: inline; }
     .back-long { display: none; }
   }
+
 </style>
 </head>
 <body>
@@ -287,7 +467,10 @@
 <div class="wrap">
   <p class="toollabel"><i></i>ONLINE TOOL / LOCAL ONLY</p>
   <header>
-    <h1>复制粘贴整理器</h1>
+    <div class="hrow">
+      <h1>复制粘贴整理器</h1>
+      <span class="save" id="saveState"></span>
+    </div>
     <div class="sub" id="sub">粘贴后自动拆成一条条，点一下即可复制，不含序号</div>
   </header>
 
@@ -298,10 +481,17 @@
 
   <!-- 文字整理模式 -->
   <section id="panel-text">
-    <textarea id="input" placeholder="在此粘贴文字，每行一条…" spellcheck="false"></textarea>
-    <div class="bar">
+    <div class="frow">
+      <span class="flabel">文字</span>
+      <div class="tools">
+        <button type="button" class="mini" data-act="paste" data-target="input" title="把剪贴板内容追加到输入框">粘贴</button>
+        <button type="button" class="mini" data-act="copy" data-target="input" title="复制输入框里的原文">复制</button>
+        <button type="button" class="mini danger" data-act="clear" data-target="input" title="清空输入框（可撤销）">清除</button>
+      </div>
+    </div>
+    <textarea id="input" placeholder="在此粘贴文字，每行一条…" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div class="meta">
       <span class="count" id="count">等待输入</span>
-      <button class="ghost action" id="copyAll">全部复制</button>
     </div>
     <div class="list" id="list"></div>
   </section>
@@ -309,19 +499,37 @@
   <!-- 链接 + 评论模式 -->
   <section id="panel-pair" hidden>
     <div class="field">
-      <label class="flabel" for="linkInput">链接</label>
-      <textarea id="linkInput" placeholder="在此粘贴链接，每行一个…" spellcheck="false"></textarea>
+      <div class="frow">
+        <label class="flabel" for="linkInput">链接</label>
+        <div class="tools">
+          <button type="button" class="mini" data-act="paste" data-target="linkInput" title="把剪贴板内容追加到链接框">粘贴</button>
+          <button type="button" class="mini" data-act="copy" data-target="linkInput" title="复制链接框里的原文">复制</button>
+          <button type="button" class="mini danger" data-act="clear" data-target="linkInput" title="清空链接框（可撤销）">清除</button>
+        </div>
+      </div>
+      <textarea id="linkInput" placeholder="在此粘贴链接，每行一个…" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
     </div>
     <div class="field">
-      <label class="flabel" for="commentInput">评论</label>
-      <textarea id="commentInput" placeholder="在此粘贴评论，每行一条…" spellcheck="false"></textarea>
+      <div class="frow">
+        <label class="flabel" for="commentInput">评论</label>
+        <div class="tools">
+          <button type="button" class="mini" data-act="paste" data-target="commentInput" title="把剪贴板内容追加到评论框">粘贴</button>
+          <button type="button" class="mini" data-act="copy" data-target="commentInput" title="复制评论框里的原文">复制</button>
+          <button type="button" class="mini danger" data-act="clear" data-target="commentInput" title="清空评论框（可撤销）">清除</button>
+        </div>
+      </div>
+      <textarea id="commentInput" placeholder="在此粘贴评论，每行一条…" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
     </div>
-    <div class="bar">
+    <div class="meta">
       <span class="count" id="pairCount">等待输入</span>
-      <button class="ghost action" id="copyAllComments">复制全部评论</button>
     </div>
     <div class="list" id="pairList"></div>
   </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastMsg"></span>
+  <button type="button" class="toast-act" id="toastAct">撤销</button>
 </div>
 
 <script>
@@ -336,43 +544,126 @@
   var input = document.getElementById('input');
   var list = document.getElementById('list');
   var count = document.getElementById('count');
-  var copyAllBtn = document.getElementById('copyAll');
 
   var linkInput = document.getElementById('linkInput');
   var commentInput = document.getElementById('commentInput');
   var pairList = document.getElementById('pairList');
   var pairCount = document.getElementById('pairCount');
-  var copyAllCommentsBtn = document.getElementById('copyAllComments');
 
   var items = [];
   var links = [];
   var comments = [];
 
-  // 标记状态：按「内容」记录，中间增删行也不会错位
+  // 标记状态按「内容 + 第几次出现」记录：
+  // 中间增删行不会错位，重复内容也能各自标记。
   var textFlags = new Set();
   var pairFlags = new Set();
+  var textKeys = [];
+  var pairKeys = [];
 
   // 当前「已复制」按钮与卡片，O(1) 复位，避免全量扫描 DOM
   var activeBtn = null;
   var activeRow = null;
+  var copySeq = 0;   // 连点复制时只让最后一次结果生效，避免「已复制」串到别的按钮
 
-  copyAllBtn.dataset.label = copyAllBtn.textContent;
-  copyAllCommentsBtn.dataset.label = copyAllCommentsBtn.textContent;
+  // ── 本地持久化 ──
+  // 分屏、切后台、退出重进都会重建 WebView 并重新加载本页，
+  // 内存里的 items / links 会归零，所以状态必须落到 localStorage。
+  var STORE_KEY = 'fuzhi-zhengliqi.v1';
+  var saveHint = document.getElementById('saveState');
+  var hintTimer = null;
+  var lastHintAt = 0;
+  var currentMode = 'text';
+  var ready = false;   // 初始化完成前不写盘，避免用空状态覆盖上次内容
+
+  function toArr(set) {
+    var a = [];
+    set.forEach(function (v) { a.push(v); });
+    return a;
+  }
+
+  function flashHint(msg, force) {
+    var now = Date.now();
+    // 打字时每次按键都提示会很吵，限流到 2.5 秒一次
+    if (!force && now - lastHintAt < 2500) return;
+    lastHintAt = now;
+    saveHint.textContent = msg;
+    saveHint.classList.add('on');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { saveHint.classList.remove('on'); }, 1600);
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        v: 1,
+        mode: currentMode,
+        text: input.value,
+        link: linkInput.value,
+        comment: commentInput.value,
+        textFlags: toArr(textFlags),
+        pairFlags: toArr(pairFlags)
+      }));
+      flashHint('已自动保存');
+    } catch (e) {
+      // 隐私模式 / 超出配额：降级为「不保存」，但要如实提示，不能让用户以为已存
+      flashHint('保存失败', false);
+    }
+  }
+
+  // 旧版按纯内容存的标记，升级成「内容 + 序号」格式，避免历史标记丢失
+  function migrateFlags(arr) {
+    var out = [];
+    if (!arr || !arr.length) return out;
+    for (var i = 0; i < arr.length; i++) {
+      var k = arr[i];
+      if (typeof k !== 'string') continue;
+      out.push(k.indexOf('\u0001') === -1 ? 'k' + k + '\u0001' + 0 : k);
+    }
+    return out;
+  }
+
+  function restoreState() {
+    var raw;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    var o;
+    try { o = JSON.parse(raw); } catch (e) { return null; }
+    if (!o || typeof o !== 'object') return null;
+
+    if (typeof o.text === 'string') input.value = o.text;
+    if (typeof o.link === 'string') linkInput.value = o.link;
+    if (typeof o.comment === 'string') commentInput.value = o.comment;
+
+    var tf = migrateFlags(o.textFlags);
+    for (var i = 0; i < tf.length; i++) textFlags.add(tf[i]);
+    var pf = migrateFlags(o.pairFlags);
+    for (var j = 0; j < pf.length; j++) pairFlags.add(pf[j]);
+    return o;
+  }
 
   // 去掉常见序号 / 项目符号前缀，保留纯文字
+  // 数字同时认全角（１．２、），中文输入法下很常见
+  // 半角点号后不是数字才算序号："1.内容" 能剥，"1.5 折"、"v1.2.3"、"2.0 版本" 不动
   function stripPrefix(s) {
     return s
-      .replace(/^\s*[（(]?\d+\s*[)）.、]\s*/, '')
-      .replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩]\s*/, '')
-      .replace(/^\s*[一二三四五六七八九十]+\s*[、.]\s*/, '')
-      .replace(/^\s*[-*•]\s+/, '')
+      .replace(/[\u200b\ufeff]/g, '')
+      .replace(/^\s*[（(]\s*[0-9０-９]{1,3}\s*[)）]\s*/, '')
+      .replace(/^\s*[（(]\s*[一二三四五六七八九十]{1,3}\s*[)）]\s*/, '')
+      .replace(/^\s*[0-9０-９]{1,3}\s*[、)）．]\s*/, '')
+      .replace(/^\s*[0-9０-９]{1,3}\.(?![0-9０-９])\s*/, '')
+      .replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]\s*/, '')
+      .replace(/^\s*[一二三四五六七八九十]{1,3}\s*[、．]\s*/, '')
+      .replace(/^\s*[一二三四五六七八九十]{1,3}\.\s*/, '')
+      .replace(/^\s*[-*•·]\s+/, '')
       .trim();
   }
 
   // 单次遍历解析，避免多次 map/filter
   function parse(text) {
     var out = [];
-    var lines = text.split(/\r?\n/);
+    // 单独 \r（老式换行）也要拆，否则整段会挤成一条
+    var lines = text.split(/\r\n|\r|\n/);
     for (var i = 0; i < lines.length; i++) {
       var s = stripPrefix(lines[i]);
       if (s) out.push(s);
@@ -380,9 +671,25 @@
     return out;
   }
 
+  // 同一段文字出现多次时，用「第几次出现」区分，避免标记串到别的行
+  function buildKeys(arr) {
+    var seen = {};
+    var keys = [];
+    for (var i = 0; i < arr.length; i++) {
+      var base = 'k' + arr[i];
+      var n = seen[base] || 0;
+      seen[base] = n + 1;
+      keys[i] = base + '\u0001' + n;
+    }
+    return keys;
+  }
+
+  // 只放行 http(s)，防止粘贴进来的 javascript: / data: 被当成可点链接
   function normalizeUrl(u) {
     u = u.trim();
-    return /^https?:\/\//i.test(u) ? u : 'https://' + u;
+    if (/^\/\//.test(u)) return 'https:' + u;
+    if (/^https?:\/\//i.test(u)) return u;
+    return 'https://' + u.replace(/^[a-z][a-z0-9+.-]*:\/*/i, '');
   }
 
   function debounce(fn, ms) {
@@ -408,6 +715,9 @@
 
   function markCopied(btn, row) {
     clearActive();
+    // 上一次「复制失败」的复位定时器还挂着，1.4 秒后会把「已复制」改回「复制」，
+    // 只剩绿色边框，文案和样式对不上。这里先清掉。
+    clearTimeout(btn._t);
     btn.textContent = '已复制';
     btn.classList.add('done');
     if (row) row.classList.add('copied');
@@ -416,15 +726,31 @@
   }
 
   function fallbackCopy(text) {
+    // APK 内优先走原生桥：WebView 的 execCommand('copy') 在部分机型上会被拦
+    var bridge = window.AndroidBridge;
+    if (bridge && typeof bridge.copy === 'function') {
+      try { bridge.copy(text); return true; } catch (e) {}
+    }
+    var prev = document.activeElement;
     var ta = document.createElement('textarea');
     ta.value = text;
+    ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
-    ta.style.top = '-9999px';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
     document.body.appendChild(ta);
-    ta.select();
     var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) {}
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);   // iOS 只 select() 选不中
+      ok = document.execCommand('copy');
+    } catch (e) {}
     document.body.removeChild(ta);
+    if (prev && prev.focus && prev !== document.body) {
+      try { prev.focus(); } catch (e2) {}
+    }
     return ok;
   }
 
@@ -438,7 +764,10 @@
   }
 
   function doCopy(text, btn, row) {
+    if (typeof text !== 'string') return;   // 列表已重建、索引失效时别把 undefined 写进剪贴板
+    var seq = ++copySeq;
     copyText(text).then(function (ok) {
+      if (seq !== copySeq) return;   // 有更新的复制请求，丢弃这次的回显
       if (ok) {
         markCopied(btn, row);
       } else {
@@ -447,9 +776,13 @@
         btn.classList.remove('done');
         clearTimeout(btn._t);
         btn._t = setTimeout(function () {
-          btn.textContent = btn.dataset.label || '复制';
+          // 期间可能已经复制成功，只在仍是失败态时才复位
+          if (btn.textContent === '复制失败') btn.textContent = btn.dataset.label || '复制';
         }, 1400);
       }
+    }).catch(function () {
+      if (seq !== copySeq) return;
+      clearActive();
     });
   }
 
@@ -469,24 +802,20 @@
     return b;
   }
 
-  function pairKey(i) {
-    return links[i] + '\n' + comments[i];
-  }
-
-  function markedCount(set, n, keyFn) {
+  function markedCount(set, n, keys) {
     var c = 0;
-    for (var i = 0; i < n; i++) if (set.has(keyFn(i))) c++;
+    for (var i = 0; i < n; i++) if (set.has(keys[i])) c++;
     return c;
   }
 
   function updateTextCount() {
-    var m = markedCount(textFlags, items.length, function (i) { return items[i]; });
+    var m = markedCount(textFlags, items.length, textKeys);
     count.textContent = '共 ' + items.length + ' 条' + (m ? ' · 已标记 ' + m : '');
   }
 
   function updatePairCount() {
     var n = Math.max(links.length, comments.length);
-    var m = markedCount(pairFlags, n, pairKey);
+    var m = markedCount(pairFlags, n, pairKeys);
     pairCount.textContent = '共 ' + n + ' 组' +
       (links.length !== comments.length ? '（链接 ' + links.length + ' / 评论 ' + comments.length + '）' : '') +
       (m ? ' · 已标记 ' + m : '');
@@ -494,6 +823,7 @@
 
   // 切换标记：只更新当前 DOM，不重建列表
   function toggleFlag(btn, row, set, key, onCount) {
+    if (!key) return;
     if (set.has(key)) {
       set.delete(key);
       btn.classList.remove('on');
@@ -506,6 +836,7 @@
       row.classList.add('flagged');
     }
     onCount();
+    if (ready) saveState();
   }
 
   function emptyNode() {
@@ -519,21 +850,20 @@
   function renderText() {
     clearActive();
     items = parse(input.value);
+    textKeys = buildKeys(items);
     list.textContent = '';
 
     if (!items.length) {
       list.appendChild(emptyNode());
       count.textContent = '等待输入';
-      copyAllBtn.style.visibility = 'hidden';
       return;
     }
 
-    copyAllBtn.style.visibility = 'visible';
     updateTextCount();
 
     var frag = document.createDocumentFragment();
     for (var i = 0; i < items.length; i++) {
-      var flagged = textFlags.has(items[i]);
+      var flagged = textFlags.has(textKeys[i]);
       var row = document.createElement('div');
       row.className = flagged ? 'item flagged' : 'item';
 
@@ -570,23 +900,25 @@
     comments = parse(commentInput.value);
     var n = Math.max(links.length, comments.length);
 
+    var bases = [];
+    for (var k = 0; k < n; k++) bases.push((links[k] || '') + '\n' + (comments[k] || ''));
+    pairKeys = buildKeys(bases);
+
     pairList.textContent = '';
 
     if (!n) {
       pairList.appendChild(emptyNode());
       pairCount.textContent = '等待输入';
-      copyAllCommentsBtn.style.visibility = 'hidden';
       return;
     }
 
-    copyAllCommentsBtn.style.visibility = 'visible';
     updatePairCount();
 
     var frag = document.createDocumentFragment();
     for (var i = 0; i < n; i++) {
       var link = links[i] || '';
       var comment = comments[i] || '';
-      var flagged = pairFlags.has(pairKey(i));
+      var flagged = pairFlags.has(pairKeys[i]);
 
       var card = document.createElement('div');
       card.className = flagged ? 'pair flagged' : 'pair';
@@ -670,6 +1002,7 @@
   }
 
   function switchMode(mode) {
+    currentMode = mode;
     for (var i = 0; i < modes.length; i++) {
       modes[i].classList.toggle('active', modes[i].dataset.mode === mode);
     }
@@ -679,29 +1012,206 @@
       ? '粘贴后自动拆成一条条，点一下即可复制，不含序号'
       : '分别粘贴链接和评论，按顺序一一对应';
     clearActive();
+    if (ready) saveState();
   }
+
+  // ── 输入框工具条：粘贴 / 清除 / 复制 ──
+  function fireInput(ta) {
+    var ev;
+    try {
+      ev = new Event('input', { bubbles: true });
+    } catch (e) {
+      ev = document.createEvent('Event');
+      ev.initEvent('input', true, true);
+    }
+    ta.dispatchEvent(ev);
+  }
+
+  // 记录每个输入框最后一次的选区。
+  // 点「粘贴」按钮会先让 textarea 失焦，失焦后 selectionStart 在部分 WebView 里
+  // 会退回 0，直接读会把内容插到开头；所以 blur 时先存下来。
+  var lastSel = {};
+
+  function rememberSel(ta) {
+    if (typeof ta.selectionStart !== 'number') return;
+    lastSel[ta.id] = { s: ta.selectionStart, e: ta.selectionEnd };
+  }
+
+  function insertText(ta, text) {
+    var len = ta.value.length;
+    var s, e;
+    if (document.activeElement === ta && typeof ta.selectionStart === 'number') {
+      s = ta.selectionStart;
+      e = ta.selectionEnd;
+    } else if (lastSel[ta.id]) {
+      s = lastSel[ta.id].s;
+      e = lastSel[ta.id].e;
+    } else {
+      s = e = len;   // 从没聚焦过：按「追加」语义放到末尾
+    }
+    // 内容可能被清空 / 撤销过，旧偏移要夹回合法区间
+    s = Math.max(0, Math.min(s, len));
+    e = Math.max(s, Math.min(e, len));
+
+    var before = ta.value.slice(0, s);
+    var after = ta.value.slice(e);
+    var add = text.replace(/\r\n?/g, '\n');
+    if (before && !/\n$/.test(before)) add = '\n' + add;
+    if (after && !/^\n/.test(after)) add = add + '\n';
+
+    ta.value = before + add + after;
+    var pos = before.length + add.length;
+    // 先 focus 再定位：Android WebView 里 focus() 会把光标重置到末尾
+    ta.focus();
+    try { ta.setSelectionRange(pos, pos); } catch (err) {}
+    lastSel[ta.id] = { s: pos, e: pos };
+    fireInput(ta);
+  }
+
+  function flashMini(btn, msg) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    clearTimeout(btn._t);
+    btn.textContent = msg;
+    btn._t = setTimeout(function () { btn.textContent = btn.dataset.label; }, 1400);
+  }
+
+  function pasteInto(ta, btn) {
+    // APK 内的 WebView 默认拒绝 clipboard-read 权限（没有权限弹窗机制），
+    // navigator.clipboard.readText() 必然失败，所以优先用原生桥直接读系统剪贴板。
+    var bridge = window.AndroidBridge;
+    if (bridge && typeof bridge.getClipboard === 'function') {
+      var nativeText = '';
+      try { nativeText = bridge.getClipboard() || ''; } catch (e) { nativeText = ''; }
+      if (!nativeText || !nativeText.replace(/[\s\u200b\ufeff]/g, '')) {
+        flashMini(btn, '剪贴板空');
+        return;
+      }
+      insertText(ta, nativeText);
+      flashMini(btn, '已粘贴');
+      return;
+    }
+    if (!(navigator.clipboard && navigator.clipboard.readText)) {
+      manualPaste(ta, btn);
+      return;
+    }
+    navigator.clipboard.readText().then(function (text) {
+      if (!text || !text.replace(/[\s\u200b\ufeff]/g, '')) { flashMini(btn, '剪贴板空'); return; }
+      insertText(ta, text);
+      flashMini(btn, '已粘贴');
+    }).catch(function () {
+      manualPaste(ta, btn);
+    });
+  }
+
+  // 浏览器不给读剪贴板权限时，聚焦输入框并把光标放到末尾，提示手动粘贴
+  function manualPaste(ta, btn) {
+    ta.focus();
+    var n = ta.value.length;
+    try { ta.setSelectionRange(n, n); } catch (e) {}
+    lastSel[ta.id] = { s: n, e: n };
+    flashMini(btn, '长按粘贴');
+    var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    showToast(touch ? '请长按输入框，选「粘贴」' : '请按 Ctrl+V 粘贴', null, null);
+  }
+
+  function clearBox(ta, btn) {
+    if (!ta.value) { flashMini(btn, '已是空的'); return; }
+    var old = ta.value;
+    rememberSel(ta);
+    var sel = lastSel[ta.id] || { s: 0, e: 0 };
+    ta.value = '';
+    fireInput(ta);
+    showToast('已清空输入框', '撤销', function () {
+      ta.value = old;
+      fireInput(ta);
+      ta.focus();
+      var n = old.length;
+      try { ta.setSelectionRange(Math.min(sel.s, n), Math.min(sel.e, n)); } catch (err) {}
+    });
+  }
+
+  function copyBox(ta, btn) {
+    if (!ta.value) { flashMini(btn, '没有内容'); return; }
+    copyText(ta.value).then(function (ok) {
+      flashMini(btn, ok ? '已复制' : '复制失败');
+    });
+  }
+
+  // ── 底部提示条 ──
+  var toastEl = document.getElementById('toast');
+  var toastMsg = document.getElementById('toastMsg');
+  var toastAct = document.getElementById('toastAct');
+  var toastTimer = null;
+  var undoAction = null;
+
+  function hideToast() {
+    toastEl.classList.remove('on');
+    undoAction = null;
+  }
+
+  function showToast(msg, actLabel, fn) {
+    toastMsg.textContent = msg;
+    if (actLabel && fn) {
+      toastAct.textContent = actLabel;
+      toastAct.hidden = false;
+      undoAction = fn;
+    } else {
+      toastAct.hidden = true;
+      undoAction = null;
+    }
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5200);
+  }
+
+  toastAct.addEventListener('click', function () {
+    var fn = undoAction;
+    clearTimeout(toastTimer);
+    hideToast();
+    if (fn) fn();
+  });
+
+  var minis = document.querySelectorAll('.mini');
+  for (var q = 0; q < minis.length; q++) minis[q].dataset.label = minis[q].textContent;
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('.mini');
+    if (!b) return;
+    var ta = document.getElementById(b.dataset.target);
+    if (!ta) return;
+    var act = b.dataset.act;
+    if (act === 'paste') pasteInto(ta, b);
+    else if (act === 'clear') clearBox(ta, b);
+    else if (act === 'copy') copyBox(ta, b);
+  });
 
   // 事件委托：一个监听器管所有按钮，重建 DOM 后无需重新绑定
   list.addEventListener('click', function (e) {
-    var fb = e.target.closest('.flag');
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var fb = t.closest('.flag');
     if (fb) {
       var fi = +fb.dataset.i;
-      toggleFlag(fb, fb.closest('.item'), textFlags, items[fi], updateTextCount);
+      toggleFlag(fb, fb.closest('.item'), textFlags, textKeys[fi], updateTextCount);
       return;
     }
-    var btn = e.target.closest('.copy');
+    var btn = t.closest('.copy');
     if (!btn || btn.disabled) return;
     doCopy(items[+btn.dataset.i], btn, btn.closest('.item'));
   });
 
   pairList.addEventListener('click', function (e) {
-    var fb = e.target.closest('.flag');
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var fb = t.closest('.flag');
     if (fb) {
       var fi = +fb.dataset.i;
-      toggleFlag(fb, fb.closest('.pair'), pairFlags, pairKey(fi), updatePairCount);
+      toggleFlag(fb, fb.closest('.pair'), pairFlags, pairKeys[fi], updatePairCount);
       return;
     }
-    var btn = e.target.closest('.copy');
+    var btn = t.closest('.copy');
     if (!btn || btn.disabled) return;
     var i = +btn.dataset.i;
     var text = btn.dataset.kind === 'link' ? links[i] : comments[i];
@@ -712,22 +1222,36 @@
     modes[m].addEventListener('click', function () { switchMode(this.dataset.mode); });
   }
 
-  copyAllBtn.addEventListener('click', function () {
-    doCopy(items.join('\n'), copyAllBtn, null);
-  });
-  copyAllCommentsBtn.addEventListener('click', function () {
-    doCopy(comments.join('\n'), copyAllCommentsBtn, null);
-  });
-
   var renderTextSoon = debounce(renderText, 50);
   var renderPairSoon = debounce(renderPair, 50);
-  input.addEventListener('input', renderTextSoon);
-  linkInput.addEventListener('input', renderPairSoon);
-  commentInput.addEventListener('input', renderPairSoon);
 
+  // 失焦时记住光标位置，点工具条「粘贴」时才能插到用户刚才的位置
+  var boxes = [input, linkInput, commentInput];
+  for (var b = 0; b < boxes.length; b++) {
+    boxes[b].onblur = function () { rememberSel(this); };
+  }
+
+  // 输入即写盘：粘贴只触发一次 input，开销可忽略，
+  // 但能保证「刚粘完就被系统回收」也不丢内容。
+  input.addEventListener('input', function () { renderTextSoon(); saveState(); });
+  linkInput.addEventListener('input', function () { renderPairSoon(); saveState(); });
+  commentInput.addEventListener('input', function () { renderPairSoon(); saveState(); });
+
+  // 兜底：切后台 / 页面被销毁前再落一次盘
+  window.addEventListener('pagehide', function () { if (ready) saveState(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && ready) saveState();
+  });
+
+  // 先恢复上次内容，再渲染，避免闪一下空列表
+  var saved = restoreState();
   renderText();
   renderPair();
-  switchMode('text');
+  switchMode(saved && saved.mode === 'pair' ? 'pair' : 'text');
+  ready = true;
+  if (saved && (saved.text || saved.link || saved.comment)) {
+    flashHint('已恢复上次内容', true);
+  }
 })();
 </script>
 </body>

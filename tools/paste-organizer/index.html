@@ -371,7 +371,7 @@
     .copy, .open { min-width: 70px; padding: 6px 10px; }
     .mini { min-width: 68px; }
   }
-  /* ── 站点外壳：与其它工具页保持一致（不参与应用自身的样式） ── */
+  /* ── 站点外壳：页眉与主站 styles.css 完全一致（统一组件，不参与应用自身的样式） ── */
   .site-header {
     position: sticky;
     top: 0;
@@ -381,22 +381,20 @@
     border-bottom: 1px solid rgba(255, 255, 255, .06);
   }
   .header-inner {
-    max-width: 680px;
+    max-width: 1160px;
     height: 100%;
     margin: 0 auto;
-    padding: 0 20px;
+    padding: 0 24px;
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 24px;
   }
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    line-height: 1.2;
+    gap: 12px;
     white-space: nowrap;
-    color: #e9ecf3;
+    color: #eef1ff;
     text-decoration: none;
   }
   .brand-mark {
@@ -411,12 +409,19 @@
     font-family: ui-monospace, monospace;
     font-size: 12px;
     font-weight: 800;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
   }
-  .brand small {
+  .brand-text b {
     display: block;
-    color: #8d97a9;
-    font-family: ui-monospace, monospace;
-    font-size: 10px;
+    font-size: 16px;
+    line-height: 1.2;
+    letter-spacing: -.01em;
+  }
+  .brand-text small {
+    display: block;
+    color: #9aa5bd;
+    font-family: ui-monospace, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+    font-size: 12px;
     font-weight: 400;
     line-height: 1.3;
     letter-spacing: .04em;
@@ -450,7 +455,7 @@
   }
   .toollabel i { width: 7px; height: 7px; border-radius: 50%; background: #5fd39a; }
   @media (max-width: 520px) {
-    .header-inner { padding: 0 14px; }
+    .header-inner { padding: 0 18px; }
     .back-short { display: inline; }
     .back-long { display: none; }
   }
@@ -460,8 +465,8 @@
 <body>
 <header class="site-header" id="top">
   <div class="header-inner">
-    <a class="brand" href="../../index.html"><span class="brand-mark">SH</span><span>复制粘贴整理器<small>// web tool</small></span></a>
-    <a class="back-link" href="../../index.html" aria-label="返回工具箱">← <span class="back-long">BACK TO TOOLBOX</span><span class="back-short">TOOLBOX</span></a>
+    <a class="brand" href="../../index.html"><span class="brand-mark">PV</span><span class="brand-text"><b>Phonic Void</b><small>// 音域虚空</small></span></a>
+    <a class="back-link" href="../../index.html" aria-label="返回 Phonic Void 首页">← <span class="back-long">BACK TO HOME</span><span class="back-short">HOME</span></a>
   </div>
 </header>
 <div class="wrap">

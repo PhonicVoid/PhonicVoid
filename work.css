@@ -12,7 +12,7 @@
   --line: rgba(255, 255, 255, 0.1);
   --line-soft: rgba(255, 255, 255, 0.06);
   --green: #4ade80;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 
   /* 圆角 / 间距 / 结构 */
@@ -39,12 +39,13 @@ h1, h2, h3, p { margin-top: 0; }
 .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .mono, .terminal-label { font-family: var(--mono); }
 
-/* ---------- 顶部 ---------- */
-.site-header { position: sticky; top: 0; z-index: 60; height: var(--header-h); background: rgba(8, 9, 15, 0.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--line-soft); box-shadow: 0 1px 0 rgb(var(--accent-rgb) / 0.08), 0 12px 36px rgba(0, 0, 0, 0.3); }
-.header-inner { height: 100%; display: flex; align-items: center; gap: 18px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
-.brand-mark { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(135deg, #a78bfa, #22d3ee); color: #08090f; font-family: var(--mono); font-size: 12px; font-weight: 800; box-shadow: 0 0 18px rgba(139, 92, 246, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
-.brand small { display: block; color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 400; line-height: 1.3; letter-spacing: 0.04em; }
+/* ---------- 顶部（与主站 styles.css 页眉完全一致） ---------- */
+.site-header { position: sticky; top: 0; z-index: 60; height: var(--header-h); background: rgb(8 9 15 / 0.94); border-bottom: 1px solid var(--line-soft); }
+.header-inner { height: 100%; display: flex; align-items: center; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
+.brand-mark { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(135deg, #a78bfa, #22d3ee); color: #08090f; font-family: var(--mono); font-size: 12px; font-weight: 800; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.brand-text b { display: block; font-size: 16px; line-height: 1.2; letter-spacing: -0.01em; }
+.brand-text small { display: block; color: var(--muted); font-family: var(--mono); font-size: 12px; font-weight: 400; line-height: 1.3; letter-spacing: 0.04em; }
 .back-link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 8px 12px; border-radius: var(--r-sm); color: var(--muted); font-family: var(--mono); font-size: 12px; line-height: 1.4; white-space: nowrap; transition: color 0.22s ease, background 0.22s ease; }
 @media (hover: hover) {
   .back-link:hover { color: var(--text); background: rgb(var(--accent-rgb) / 0.1); }

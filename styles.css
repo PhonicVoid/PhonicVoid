@@ -1,5 +1,5 @@
 /* ============================================================
-   Personal Workspace · 深色实验室风格（克制版）
+   Phonic Void 音域虚空 · 深色实验室风格（克制版）
    结构：设计令牌 → 基础 → 组件 → 区块 → 动效 → 响应式
    原则：中性底色 + 一个主色（紫）+ 一个辅助色（青），
         发光只留给主按钮与强调线，其余靠层次和留白。
@@ -26,7 +26,8 @@
   --grad-accent: linear-gradient(100deg, #8b5cf6 0%, #4f46e5 45%, #22d3ee 100%);
 
   /* 字体：等宽用于标签与数字，无衬线用于标题与正文 */
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* 等宽栈：拉丁字符仍走 Consolas，中文回退到 PingFang/雅黑，避免小字号下宋体位图发虚 */
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   /* 字号五级：11 / 12 / 14 / 16 / 20，大标题走 clamp */
   --fs-xs: 11px;
@@ -100,7 +101,7 @@ h1, h2, h3, p { margin-top: 0; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 .brand-text b { display: block; font-size: var(--fs-md); line-height: 1.2; letter-spacing: -0.01em; }
-.brand-text small { display: block; color: var(--muted); font-family: var(--mono); font-size: 10px; line-height: 1.3; letter-spacing: 0.04em; }
+.brand-text small { display: block; color: var(--muted); font-family: var(--mono); font-size: var(--fs-sm); line-height: 1.3; letter-spacing: 0.04em; }
 
 /* 导航：一组同款胶囊，激活项统一用主色渐变，两个入口完全对称 */
 .main-nav { display: flex; align-items: center; gap: var(--s-1); margin-left: auto; }
@@ -246,9 +247,11 @@ h1, h2, h3, p { margin-top: 0; }
 .hero-inner { position: relative; z-index: 2; display: grid; grid-template-columns: 1.05fr 0.95fr; align-items: center; gap: var(--s-8); padding-top: var(--s-8); padding-bottom: 88px; }
 
 .hero h1 { margin-bottom: var(--s-5); font-size: clamp(2.6rem, 5.2vw, 4.5rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.16; text-wrap: balance; }
+/* 品牌 slogan 标题：中文七字对句，字号比英文标题收敛，行距放宽 */
+.hero h1.hero-slogan { font-size: clamp(2.4rem, 4vw, 3.5rem); line-height: 1.34; letter-spacing: -0.02em; }
 .hero h1 .line2 { white-space: nowrap; }
 .cursor { display: inline-block; margin-left: 4px; color: var(--cyan); animation: blink 1.1s steps(2) infinite; }
-.hero-desc { margin-bottom: var(--s-6); color: var(--text-dim); font-size: var(--fs-md); line-height: 1.9; }
+.hero-desc { margin-bottom: var(--s-6); color: var(--text-dim); font-size: var(--fs-md); line-height: 1.9; text-wrap: pretty; }
 
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-2); }
 /* 首屏主入口：全站视觉权重最高，通栏大按钮 + 呼吸光环 */
@@ -549,6 +552,8 @@ h1, h2, h3, p { margin-top: 0; }
 .site-footer { padding: var(--s-6) 0 40px; border-top: 1px solid var(--line-soft); color: var(--muted); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.05em; }
 .footer-grid { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .footer-top { padding: 6px 10px; margin-right: -10px; border-radius: var(--r-sm); transition: color var(--dur) ease, background var(--dur) ease; }
+/* slogan 跟在版权后面；窄屏单独成行，避免中文被切成孤字行 */
+.footer-slogan { display: inline; }
 @media (hover: hover) {
   .footer-top:hover { color: #fff; background: rgb(var(--accent-rgb) / 0.14); }
 }
@@ -618,9 +623,12 @@ body::after {
   .nav-link { padding: 8px 11px; letter-spacing: 0.04em; }
   .nav-menu { width: 230px; top: calc(100% + 8px); }
   .hero h1 { font-size: clamp(2.1rem, 8.4vw, 2.7rem); }
+  .hero h1.hero-slogan { font-size: clamp(2rem, 8.2vw, 2.4rem); }
   .btn-hero { max-width: none; min-height: 78px; padding: 18px 20px 18px 26px; font-size: 20px; justify-content: space-between; }
   .btn-hero .hero-arrow { width: 40px; height: 40px; font-size: 22px; }
   .hero-desc br { display: none; }
+  .footer-slogan { display: block; margin-top: 4px; }
+  .footer-sep { display: none; }
   .hero-facts { justify-content: space-between; gap: var(--s-3); }
   .hero-facts strong { font-size: 18px; }
   .scroll-cue { position: static; transform: none; margin: 12px auto 20px; }

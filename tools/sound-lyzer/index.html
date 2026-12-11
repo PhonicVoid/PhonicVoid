@@ -4,57 +4,92 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="SOUND-LYZER WEB —— 在浏览器里批量测 LUFS / LRA / dBTP，文件不上传服务器。">
-  <meta name="theme-color" content="#08090f">
+  <meta name="author" content="Henan Mixing God">
+  <meta name="theme-color" content="#050507">
   <title>SOUND-LYZER · WEB</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%238b5cf6'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3ESL%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23050505'/%3E%3Crect x='1' y='1' width='98' height='98' rx='23' fill='none' stroke='rgba(255,255,255,0.22)' stroke-width='2'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3EPV%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="tool.css">
 </head>
-<body class="theme-violet">
-  <header class="site-header" id="top">
-    <div class="container header-inner">
-      <a class="brand" href="../../index.html"><span class="brand-mark">PV</span><span class="brand-text"><b>Phonic Void</b><small>// 音域虚空</small></span></a>
-      <a class="back-link" href="../../index.html" aria-label="返回 Phonic Void 首页">← <span class="back-long">BACK TO HOME</span><span class="back-short">HOME</span></a>
-    </div>
-  </header>
+<body class="sub-page">
 
-  <main>
-    <div class="tool-head">
-      <div class="container">
-        <p class="terminal-label"><span class="live-dot"></span>ONLINE TOOL / NO UPLOAD</p>
-        <div class="tool-head-row">
-          <h1>SOUND-LYZER<span class="web-tag">WEB</span></h1>
-          <p>浏览器里的响度测量台 · EBU R128 / LUFS / LRA / dBTP</p>
-        </div>
+<header class="site-header" id="top">
+  <div class="header-inner">
+    <a class="brand" href="../../index.html">
+      <span class="brand-mark">PV</span>
+      <span class="brand-text"><b>Phonic Void</b><small>音域虚空</small></span>
+    </a>
+    <div class="header-actions">
+      <a class="header-home" href="../../index.html" aria-label="返回 Phonic Void 首页"><span class="home-long">← BACK TO HOME</span><span class="home-short">← HOME</span></a>
+      <button class="sound-toggle" type="button" data-bgm-toggle aria-pressed="false" aria-label="开启环境音" title="背景音乐">
+        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="sound-label">AMBIENT</span>
+      </button>
+      <a class="header-github" href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+    </div>
+  </div>
+</header>
+
+<div class="void-hole" aria-hidden="true">
+  <div class="void-backdrop"></div>
+  <div class="void-core"><span class="void-rim"></span><span class="void-shock"></span></div>
+</div>
+<div class="void-veil" aria-hidden="true"></div>
+
+<main>
+  <div class="tool-head">
+    <div class="container">
+      <p class="terminal-label"><span class="live-dot"></span>ONLINE TOOL · NO UPLOAD</p>
+      <div class="tool-head-row">
+        <h1>SOUND-LYZER<span class="web-tag">WEB</span></h1>
+        <p>浏览器里的响度测量台 · EBU R128 / LUFS / LRA / dBTP</p>
       </div>
     </div>
+  </div>
 
-    <section class="workspace" id="workspace">
-      <div class="container">
-        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入音视频文件">
-          <div class="dropzone-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-          </div>
-          <h3>把文件拖到这里</h3>
-          <p>支持 WAV / MP3 / M4A / OGG / FLAC 等浏览器可解码的音频与视频</p>
-          <button class="btn btn-primary" id="pickBtn" type="button">选择文件</button>
-          <input type="file" id="fileInput" accept="audio/*,video/*" multiple hidden>
+  <section class="workspace" id="workspace">
+    <div class="container">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入音视频文件">
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
         </div>
-
-        <div class="notice" id="unsupported" hidden>当前浏览器不支持 Web Audio API，请换用较新的 Chrome / Edge / Firefox。</div>
-
-        <div class="result-area" id="resultArea" hidden>
-          <div class="result-toolbar">
-            <span id="summary">共 0 个文件</span>
-            <button class="btn btn-ghost" id="clearBtn" type="button">清空</button>
-          </div>
-          <div class="result-list" id="resultList"></div>
-        </div>
-
-        <p class="footnote">本机浏览器计算，文件不上传。结果与专业软件可能有小数级差异，最终交付请以母带工作站为准。</p>
+        <h3>把文件拖到这里</h3>
+        <p>支持 WAV / MP3 / M4A / OGG / FLAC 等浏览器可解码的音频与视频</p>
+        <button class="btn btn-primary" id="pickBtn" type="button">选择文件</button>
+        <input type="file" id="fileInput" accept="audio/*,video/*" multiple hidden>
       </div>
-    </section>
-  </main>
 
-  <script src="tool.js"></script>
+      <div class="notice" id="unsupported" hidden>当前浏览器不支持 Web Audio API，请换用较新的 Chrome / Edge / Firefox。</div>
+
+      <div class="result-area" id="resultArea" hidden>
+        <div class="result-toolbar">
+          <span id="summary">共 0 个文件</span>
+          <button class="btn btn-ghost" id="clearBtn" type="button">清空</button>
+        </div>
+        <div class="result-list" id="resultList"></div>
+      </div>
+
+      <p class="footnote">本机浏览器计算，文件不上传。结果与专业软件可能有小数级差异，最终交付请以母带工作站为准。</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-line">
+      <span>&copy; 2026 Henan Mixing God · SOUND-LYZER WEB</span>
+      <div class="footer-links">
+        <a href="../../works/sound-lyzer/index.html">← 项目页</a>
+        <a href="../../index.html">返回主站</a>
+        <a href="../../index.html#faq">答疑</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<audio data-bgm src="../../assets/bgm-void.mp3" loop preload="none" playsinline aria-hidden="true"></audio>
+
+<script src="../../script.js"></script>
+<script src="tool.js"></script>
 </body>
 </html>

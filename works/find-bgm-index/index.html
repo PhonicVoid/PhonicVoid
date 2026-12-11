@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Find BGM Index —— 跨平台音乐聚合搜索桌面工具。一次输入，聚合多个来源的结果，本地运行。">
+  <meta name="author" content="Henan Mixing God">
+  <meta name="theme-color" content="#050507">
+  <title>Phonic Void 音域虚空 · Find BGM Index</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23050505'/%3E%3Crect x='1' y='1' width='98' height='98' rx='23' fill='none' stroke='rgba(255,255,255,0.22)' stroke-width='2'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3EPV%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../work.css">
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body class="sub-page">
+
+<header class="site-header" id="top">
+  <div class="header-inner">
+    <a class="brand" href="../../index.html">
+      <span class="brand-mark">PV</span>
+      <span class="brand-text"><b>Phonic Void</b><small>音域虚空</small></span>
+    </a>
+    <div class="header-actions">
+      <a class="header-home" href="../../index.html" aria-label="返回 Phonic Void 首页"><span class="home-long">← BACK TO HOME</span><span class="home-short">← HOME</span></a>
+      <button class="sound-toggle" type="button" data-bgm-toggle aria-pressed="false" aria-label="开启环境音" title="背景音乐">
+        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="sound-label">AMBIENT</span>
+      </button>
+      <a class="header-github" href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+    </div>
+  </div>
+</header>
+
+<!-- 全站同一颗黑洞：位置、贴图、视差都由主站的 styles.css / script.js 负责 -->
+<div class="void-hole" aria-hidden="true">
+  <div class="void-backdrop"></div>
+  <div class="void-core"><span class="void-rim"></span><span class="void-shock"></span></div>
+</div>
+<!-- 首屏以下把底片压下去，正文退回深底（进度写在 --veil 上） -->
+<div class="void-veil" aria-hidden="true"></div>
+
+<main>
+  <!-- 00 首屏 -->
+  <section class="sub-hero" id="home">
+    <div class="hero-inner">
+      <p class="hero-pill"><span class="live-dot"></span>PROJECT 01 · FIND BGM INDEX</p>
+      <h1 class="hero-slogan">Find BGM Index</h1>
+      <p class="sub-tagline">跨平台音乐聚合搜索桌面工具</p>
+      <p class="hero-desc">把「找一段合适的 BGM」收进一个本地应用。<br class="br-wide"><br class="br-narrow">一次输入，聚合多个来源的结果，在桌面上筛完就走。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-hero" href="#download">获取项目 <span class="hero-arrow">→</span></a>
+        <a class="btn btn-ghost btn-hero-ghost" href="https://github.com/SadHenanese/Fusion-BGM-Index" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+      </div>
+      <p class="hero-trust mono">聚合多源<i></i>本地运行<i></i>桌面应用</p>
+    </div>
+    <p class="void-hint mono"><span class="void-hint-line" aria-hidden="true"></span>滚动 · 继续阅读</p>
+  </section>
+
+  <!-- 01 界面一角 -->
+  <section class="sub-section" id="preview">
+    <div class="container">
+      <div class="section-head">
+        <p class="terminal-label">01 / PREVIEW</p>
+        <h2>一次输入，多处回声</h2>
+        <p>搜索结果按来源并排摆在一张表里，扫一眼就知道哪条值得听。</p>
+      </div>
+
+      <div class="show-visual specimen-wide" aria-hidden="true">
+        <div class="specimen">
+          <span class="specimen-wm">01</span>
+          <div class="specimen-top">
+            <span>FIND BGM INDEX / SEARCH</span>
+            <span class="st-status"><i class="st-dot"></i>UI PREVIEW</span>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M16.2 16.2 21 21"></path></svg>
+            <span class="search-q">lofi beats</span>
+            <span class="search-caret"></span>
+          </div>
+          <div class="result-rows">
+            <div class="result-row"><span class="idx">01</span><span class="tname">Midnight Tape</span><span class="src">LOFI</span><span class="dur">03:24</span></div>
+            <div class="result-row"><span class="idx">02</span><span class="tname">Slow City</span><span class="src">AMBIENT</span><span class="dur">02:58</span></div>
+            <div class="result-row"><span class="idx">03</span><span class="tname">Rain Window</span><span class="src">CHILL</span><span class="dur">04:11</span></div>
+            <div class="result-row"><span class="idx">04</span><span class="tname">Neon Alley</span><span class="src">SYNTH</span><span class="dur">03:05</span></div>
+            <div class="result-row"><span class="idx">05</span><span class="tname">Dust Loop</span><span class="src">DOWNTEMPO</span><span class="dur">02:41</span></div>
+          </div>
+          <p class="specimen-note">一次输入，聚合多个来源 · 桌面应用，本地运行。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 特性 -->
+  <section class="sub-section" id="features">
+    <div class="container">
+      <div class="section-head">
+        <p class="terminal-label">02 / FEATURES</p>
+        <h2>找 BGM，更快一点</h2>
+        <p>把散落在各处的搜索，收进一个本地应用。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <span class="feature-no">01</span>
+          <h3>聚合搜索</h3>
+          <p>一次输入，聚合多个来源的结果，不用在几个网站之间来回切换、反复对同一句话。</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-no">02</span>
+          <h3>本地桌面应用</h3>
+          <p>基于 Electron 构建，搜索与浏览都在本机完成，没有后端账号，也不上传任何查询记录。</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-no">03</span>
+          <h3>一处筛完就走</h3>
+          <p>结果按来源并排，试听、比对、记下名字在同一条流程里完成，不用再开一堆浏览器标签页。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 用法 -->
+  <section class="sub-section" id="how">
+    <div class="container">
+      <div class="section-head">
+        <p class="terminal-label">03 / HOW IT WORKS</p>
+        <h2>用起来很简单</h2>
+        <p>一个桌面应用，把找 BGM 的过程收在一处。</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step reveal"><h3>打开应用</h3><p>启动 Find BGM Index，进入搜索界面。</p></div>
+        <div class="step reveal"><h3>输入关键词</h3><p>描述你想要的风格、场景或情绪。</p></div>
+        <div class="step reveal"><h3>浏览结果</h3><p>在聚合结果里找到合适的那一段音乐。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 获取 -->
+  <section class="download" id="download">
+    <div class="container">
+      <div class="download-card reveal" data-repo="SadHenanese/Fusion-BGM-Index" data-soon="true">
+        <p class="terminal-label">04 / GET THE APP</p>
+        <h2>获取 Find BGM Index</h2>
+        <p>安装包正在准备中，开放后这里会直接提供下载。</p>
+        <div class="download-status">
+          <span>VERSION <b class="soft-version">v1.0.0</b></span>
+          <span>STATUS <b class="soft-status">即将上线</b></span>
+          <span>PLATFORM <b>CROSS PLATFORM</b></span>
+        </div>
+        <a class="btn btn-primary soft-download" data-release-link aria-disabled="true">即将上线</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="about">
+  <div class="container">
+    <div class="footer-cols">
+      <div class="footer-brand">
+        <a class="brand" href="../../index.html">
+          <span class="brand-mark">PV</span>
+          <span class="brand-text"><b>Phonic Void</b><small>音域虚空</small></span>
+        </a>
+        <p class="footer-slogan">游于音域虚空，尽揽声效之器。</p>
+      </div>
+      <nav class="footer-col" aria-label="作品链接">
+        <p class="footer-col-title">作品</p>
+        <a href="index.html">Find BGM Index</a>
+        <a href="../sound-lyzer/index.html">SOUND-LYZER</a>
+        <a href="../../tools/paste-organizer/index.html">复制粘贴整理器</a>
+      </nav>
+      <nav class="footer-col" aria-label="资源链接">
+        <p class="footer-col-title">资源</p>
+        <a href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GitHub 主页</a>
+        <a href="https://github.com/SadHenanese/Fusion-BGM-Index" target="_blank" rel="noopener noreferrer">Find BGM Index 仓库</a>
+        <a href="../../downloads/paste-organizer-1.1.1.apk" download="复制粘贴整理器-1.1.1.apk">整理器 APK</a>
+      </nav>
+    </div>
+    <div class="footer-giant" aria-hidden="true"><p class="footer-watermark">PHONIC&nbsp;VOID</p></div>
+    <div class="footer-bottom">
+      <span class="mono">&copy; <span id="year">2026</span> Henan Mixing God</span>
+      <span class="mono footer-note">全部本地处理 · 不上传文件</span>
+      <a class="footer-top mono" href="#home">BACK TO TOP ↑</a>
+    </div>
+  </div>
+</footer>
+
+<!-- 底部悬浮分段导航：与主站同一枚胶囊，位置由 sub.js 量出来 -->
+<nav class="dock" aria-label="页面分区导航">
+  <button type="button" data-target="home" class="is-active">概览</button>
+  <button type="button" data-target="features">特性</button>
+  <button type="button" data-target="download">下载</button>
+</nav>
+
+<audio data-bgm src="../../assets/bgm-void.mp3" loop preload="none" playsinline aria-hidden="true"></audio>
+
+<script src="../../script.js"></script>
+<script src="../../sub.js"></script>
+</body>
+</html>

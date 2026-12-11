@@ -3,115 +3,199 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="SOUND-LYZER —— 本地批量响度测量工具，测 LUFS / LRA / dBTP 并导出 CSV。">
+  <meta name="description" content="SOUND-LYZER —— 本地批量响度测量工具，测 LUFS / LRA / dBTP 并导出 CSV，文件不上传。">
+  <meta name="author" content="Henan Mixing God">
+  <meta name="theme-color" content="#050507">
   <title>Phonic Void 音域虚空 · SOUND-LYZER</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%238b5cf6'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3ESL%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23050505'/%3E%3Crect x='1' y='1' width='98' height='98' rx='23' fill='none' stroke='rgba(255,255,255,0.22)' stroke-width='2'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3EPV%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../styles.css">
   <link rel="stylesheet" href="../../work.css">
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 </head>
-<body class="theme-violet">
-  <header class="site-header" id="top">
-    <div class="container header-inner">
-      <a class="brand" href="../../index.html"><span class="brand-mark">PV</span><span class="brand-text"><b>Phonic Void</b><small>// 音域虚空</small></span></a>
-      <a class="back-link" href="../../index.html" aria-label="返回 Phonic Void 首页">← <span class="back-long">BACK TO HOME</span><span class="back-short">HOME</span></a>
+<body class="sub-page">
+
+<header class="site-header" id="top">
+  <div class="header-inner">
+    <a class="brand" href="../../index.html">
+      <span class="brand-mark">PV</span>
+      <span class="brand-text"><b>Phonic Void</b><small>音域虚空</small></span>
+    </a>
+    <div class="header-actions">
+      <a class="header-home" href="../../index.html" aria-label="返回 Phonic Void 首页"><span class="home-long">← BACK TO HOME</span><span class="home-short">← HOME</span></a>
+      <button class="sound-toggle" type="button" data-bgm-toggle aria-pressed="false" aria-label="开启环境音" title="背景音乐">
+        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="sound-label">AMBIENT</span>
+      </button>
+      <a class="header-github" href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
     </div>
-  </header>
+  </div>
+</header>
 
-  <main>
-    <section class="hero" id="home">
-      <div class="hero-grid-bg" aria-hidden="true"></div>
-      <div class="orb orb-a" aria-hidden="true"></div>
-      <div class="orb orb-b" aria-hidden="true"></div>
-      <div class="container hero-inner">
-        <div>
-          <p class="terminal-label"><span style="width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block"></span>PROJECT 01 / OFFICIAL SITE</p>
-          <h1>SOUND-LYZER</h1>
-          <p class="tagline">本地批量响度测量工具</p>
-          <p class="hero-desc">拖入视频或音频，按 EBU R128 测量综合响度（LUFS）、响度范围（LRA）和真峰值（dBTP）。所有处理都在本机完成，文件不会上传到任何服务器。</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#download">下载 v1.0.0 →</a>
+<div class="void-hole" aria-hidden="true">
+  <div class="void-backdrop"></div>
+  <div class="void-core"><span class="void-rim"></span><span class="void-shock"></span></div>
+</div>
+<div class="void-veil" aria-hidden="true"></div>
+
+<main>
+  <!-- 00 首屏 -->
+  <section class="sub-hero" id="home">
+    <div class="hero-inner">
+      <p class="hero-pill"><span class="live-dot"></span>PROJECT 02 · SOUND-LYZER</p>
+      <h1 class="hero-slogan">SOUND-LYZER</h1>
+      <p class="sub-tagline">本地批量响度测量工具</p>
+      <p class="hero-desc">拖入音视频，按 EBU R128 测 LUFS / LRA / dBTP。<br class="br-wide"><br class="br-narrow">全部在本机算完，文件不出这台电脑。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-hero" href="#download">下载最新版 <span class="hero-arrow">→</span></a>
+        <a class="btn btn-ghost btn-hero-ghost" href="../../tools/sound-lyzer/index.html">网页版 ↗</a>
+      </div>
+      <p class="hero-trust mono">EBU R128<i></i>LUFS · LRA · dBTP<i></i>WIN64 免安装</p>
+    </div>
+    <p class="void-hint mono"><span class="void-hint-line" aria-hidden="true"></span>滚动 · 继续阅读</p>
+  </section>
+
+  <!-- 01 读数 -->
+  <section class="sub-section" id="preview">
+    <div class="container">
+      <div class="section-head">
+        <p class="terminal-label">01 / READING</p>
+        <h2>一串文件，一张读数表</h2>
+        <p>每个文件给出综合响度、响度范围与真峰值，达标与否直接写在状态栏里。</p>
+      </div>
+
+      <div class="show-visual specimen-wide" aria-hidden="true">
+        <div class="specimen">
+          <span class="specimen-wm">02</span>
+          <div class="specimen-top">
+            <span>SOUND-LYZER / ANALYSIS</span>
+            <span class="st-status"><i class="st-dot"></i>RELEASED</span>
           </div>
-          <div class="hero-meta"><span>v1.0.0</span><span>WINDOWS X64</span><span>PORTABLE</span></div>
-        </div>
-
-        <div class="dashboard" aria-hidden="true">
-          <div class="dash-head"><i></i><i></i><i></i><span>SOUND-LYZER / analysis</span></div>
-          <div class="dash-body">
-            <span class="dash-label">INTEGRATED LOUDNESS</span>
-            <div class="dash-value">-14.0 <small>LUFS</small></div>
-            <div class="dash-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="dash-list">
-              <div class="dash-row"><span>LOUDNESS RANGE</span><b>8.2 LU</b></div>
-              <div class="dash-row"><span>TRUE PEAK</span><b>-1.4 dBTP</b></div>
-              <div class="dash-row"><span>FILES SCANNED</span><b>12 / 12</b></div>
+          <div class="meter">
+            <p class="meter-label">INTEGRATED LOUDNESS · EBU R128</p>
+            <p class="meter-value">-14.0<small>LUFS</small></p>
+            <div class="meter-bars">
+              <i style="--h:36"></i><i style="--h:52"></i><i style="--h:30"></i><i style="--h:64"></i>
+              <i style="--h:44"></i><i style="--h:72" class="is-peak"></i><i style="--h:34"></i><i style="--h:58"></i>
+              <i style="--h:26"></i><i style="--h:48"></i><i style="--h:68"></i><i style="--h:32"></i>
+              <i style="--h:54"></i><i style="--h:40"></i><i style="--h:76" class="is-peak"></i><i style="--h:35"></i>
+              <i style="--h:60"></i><i style="--h:28"></i><i style="--h:50"></i><i style="--h:66"></i>
+              <i style="--h:38"></i><i style="--h:56"></i><i style="--h:44"></i><i style="--h:70" class="is-peak"></i>
+              <i style="--h:31"></i><i style="--h:46"></i>
             </div>
           </div>
+          <div class="specimen-meta">
+            <span><small>LOUDNESS RANGE</small><b>8.2 LU</b></span>
+            <span><small>TRUE PEAK</small><b>-1.4 dBTP</b></span>
+            <span><small>STATUS</small><b>PASS</b></span>
+          </div>
         </div>
       </div>
-    </section>
-
-    <section class="features section" id="features">
-      <div class="container">
-        <div class="section-head">
-          <p class="terminal-label">01 / FEATURES</p>
-          <h2>为批量测量而生</h2>
-          <p>把响度检查从"一个个听"变成"拖进去等结果"。</p>
-        </div>
-        <div class="feature-grid">
-          <article class="feature-card reveal">
-            <span class="feature-no">01</span>
-            <h3>完全本地</h3>
-            <p>文件直读，重复测量秒出结果；已测文件不会重复跑 ffmpeg。音频不上传任何服务器。</p>
-          </article>
-          <article class="feature-card reveal">
-            <span class="feature-no">02</span>
-            <h3>批量 + 多音轨</h3>
-            <p>拖入多个视频或音频，支持 EBU R128 / ATSC / Web / Podcast 预设与多音轨选择。</p>
-          </article>
-          <article class="feature-card reveal">
-            <span class="feature-no">03</span>
-            <h3>自动判定与导出</h3>
-            <p>按目标容差自动判定是否达标，一键导出 CSV 报告，方便归档和交付。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="how">
-      <div class="container">
-        <div class="section-head">
-          <p class="terminal-label">02 / HOW IT WORKS</p>
-          <h2>三步出结果</h2>
-          <p>免安装版内置 Python 运行时与 ffmpeg / ffprobe，解压即用。</p>
-        </div>
-        <div class="steps-grid">
-          <div class="step reveal"><h3>下载并解压</h3><p>获取 win64 压缩包，解压到任意文件夹。</p></div>
-          <div class="step reveal"><h3>双击启动</h3><p>运行 SOUND-LYZER.exe，浏览器会自动打开本地地址。</p></div>
-          <div class="step reveal"><h3>拖入文件</h3><p>把音视频拖进去，查看 LUFS / LRA / dBTP 并导出 CSV。</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="download" id="download">
-      <div class="container">
-        <div class="download-card reveal" data-repo="SadHenanese/SOUND-LYZER" data-asset-url="https://github.com/SadHenanese/SOUND-LYZER/releases/download/v1.0.0/SOUND-LYZER-v1.0.0-win64.zip" data-asset-size="135 MB" data-asset-platform="win">
-          <div class="download-glow" aria-hidden="true"></div>
-          <p class="terminal-label">03 / DOWNLOAD</p>
-          <h2>现在就开始测量</h2>
-          <p>Windows x64 免安装版，内置运行环境，解压即用。</p>
-          <div class="download-status"><span>VERSION <b class="soft-version">v1.0.0</b></span><span>SIZE <b class="soft-status">135 MB</b></span><span>PLATFORM <b>WINDOWS X64</b></span></div>
-          <a class="btn btn-primary soft-download" href="https://github.com/SadHenanese/SOUND-LYZER/releases" target="_blank" rel="noopener noreferrer" data-release-link>下载最新版 →</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>Phonic Void 音域虚空 · SOUND-LYZER</span>
-      <a href="../../index.html">← 返回主站</a>
     </div>
-  </footer>
-  <script src="../../script.js"></script>
+  </section>
+
+  <!-- 02 特性 -->
+  <section class="sub-section" id="features">
+    <div class="container">
+      <div class="section-head">
+        <p class="terminal-label">02 / FEATURES</p>
+        <h2>为批量测量而生</h2>
+        <p>把响度检查从「一个个听」变成「拖进去等结果」。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <span class="feature-no">01</span>
+          <h3>完全本地</h3>
+          <p>文件直读，重复测量秒出结果；已测过的文件不重复跑 ffmpeg，音频不上传任何服务器。</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-no">02</span>
+          <h3>批量 + 多音轨</h3>
+          <p>拖入多个视频或音频，支持 EBU R128 / ATSC / Web / Podcast 预设与多音轨选择。</p>
+        </article>
+        <article class="feature-card reveal">
+          <span class="feature-no">03</span>
+          <h3>自动判定与导出</h3>
+          <p>按目标容差自动判定是否达标，一键导出 CSV 报告，方便归档和交付。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 用法 -->
+  <section class="sub-section" id="how">
+    <div class="container">
+      <div class="section-head">
+        <p class="terminal-label">03 / HOW IT WORKS</p>
+        <h2>三步出结果</h2>
+        <p>免安装版内置 Python 运行时与 ffmpeg / ffprobe，解压即用。</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step reveal"><h3>下载并解压</h3><p>获取 win64 压缩包，解压到任意文件夹。</p></div>
+        <div class="step reveal"><h3>双击启动</h3><p>运行 SOUND-LYZER.exe，浏览器会自动打开本地地址。</p></div>
+        <div class="step reveal"><h3>拖入文件</h3><p>把音视频拖进去，查看 LUFS / LRA / dBTP 并导出 CSV。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 下载 -->
+  <section class="download" id="download">
+    <div class="container">
+      <div class="download-card reveal" data-repo="SadHenanese/SOUND-LYZER" data-asset-url="https://github.com/SadHenanese/SOUND-LYZER/releases/download/v1.0.0/SOUND-LYZER-v1.0.0-win64.zip" data-asset-size="135 MB" data-asset-platform="win">
+        <p class="terminal-label">04 / DOWNLOAD</p>
+        <h2>现在就开始测量</h2>
+        <p>Windows x64 免安装版，内置运行环境，解压即用。</p>
+        <div class="download-status">
+          <span>VERSION <b class="soft-version">v1.0.0</b></span>
+          <span>SIZE <b class="soft-status">135 MB</b></span>
+          <span>PLATFORM <b>WINDOWS X64</b></span>
+        </div>
+        <a class="btn btn-primary soft-download" href="https://github.com/SadHenanese/SOUND-LYZER/releases" target="_blank" rel="noopener noreferrer" data-release-link>下载最新版 →</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="about">
+  <div class="container">
+    <div class="footer-cols">
+      <div class="footer-brand">
+        <a class="brand" href="../../index.html">
+          <span class="brand-mark">PV</span>
+          <span class="brand-text"><b>Phonic Void</b><small>音域虚空</small></span>
+        </a>
+        <p class="footer-slogan">游于音域虚空，尽揽声效之器。</p>
+      </div>
+      <nav class="footer-col" aria-label="作品链接">
+        <p class="footer-col-title">作品</p>
+        <a href="../find-bgm-index/index.html">Find BGM Index</a>
+        <a href="index.html">SOUND-LYZER</a>
+        <a href="../../tools/paste-organizer/index.html">复制粘贴整理器</a>
+      </nav>
+      <nav class="footer-col" aria-label="资源链接">
+        <p class="footer-col-title">资源</p>
+        <a href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GitHub 主页</a>
+        <a href="https://github.com/SadHenanese/SOUND-LYZER/releases" target="_blank" rel="noopener noreferrer">SOUND-LYZER 下载页</a>
+        <a href="../../downloads/paste-organizer-1.1.1.apk" download="复制粘贴整理器-1.1.1.apk">整理器 APK</a>
+      </nav>
+    </div>
+    <div class="footer-giant" aria-hidden="true"><p class="footer-watermark">PHONIC&nbsp;VOID</p></div>
+    <div class="footer-bottom">
+      <span class="mono">&copy; <span id="year">2026</span> Henan Mixing God</span>
+      <span class="mono footer-note">全部本地处理 · 不上传文件</span>
+      <a class="footer-top mono" href="#home">BACK TO TOP ↑</a>
+    </div>
+  </div>
+</footer>
+
+<nav class="dock" aria-label="页面分区导航">
+  <button type="button" data-target="home" class="is-active">概览</button>
+  <button type="button" data-target="features">特性</button>
+  <button type="button" data-target="download">下载</button>
+</nav>
+
+<audio data-bgm src="../../assets/bgm-void.mp3" loop preload="none" playsinline aria-hidden="true"></audio>
+
+<script src="../../script.js"></script>
+<script src="../../sub.js"></script>
 </body>
 </html>

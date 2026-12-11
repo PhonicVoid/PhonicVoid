@@ -1,654 +1,2267 @@
 /* ============================================================
-   Phonic Void 音域虚空 · 深色实验室风格（克制版）
-   结构：设计令牌 → 基础 → 组件 → 区块 → 动效 → 响应式
-   原则：中性底色 + 一个主色（紫）+ 一个辅助色（青），
-        发光只留给主按钮与强调线，其余靠层次和留白。
+   Phonic Void 音域虚空 · 静默深空（Monochrome Void）
+   参考 xusearch v4 主题层：纯黑底 + 白色透明度层级 + 单一环境图
+   规则：
+   1. 全站只保留黑白灰，强调 = 白；冷蓝只做极淡的环境色，
+      不用霓虹饱和色、不用大面积彩色光块。
+   2. 大标题中低字重、接近零字距（中文忌紧排），
+      用「白 → 微灰」的极浅渐变代替发光。
+   3. 卡片/面板只用 1px 发丝描边，不用玻璃高光与投影光斑。
+   4. 字号、间距、描边全部走同一套令牌，避免逐处微调带来的松散。
    ============================================================ */
+
+/* ---------- 字体（本地自托管，避免系统字体回退） ---------- */
+@font-face {
+  font-family: "Inter";
+  src: url("assets/fonts/inter-latin-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("assets/fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("assets/fonts/plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* ---------- 设计令牌 ---------- */
 :root {
-  /* 颜色 */
-  --bg: #08090f;
-  --bg-2: #0b0c14;
-  --text: #eef1ff;
-  --text-dim: #b6bed1;
-  --muted: #9aa5bd;
-  --line: rgba(255, 255, 255, 0.1);
-  --line-soft: rgba(255, 255, 255, 0.06);
-  --accent: #8b5cf6;
-  --accent-2: #a78bfa;
-  --accent-rgb: 139 92 246;
-  --cyan: #22d3ee;
-  --cyan-2: #67e8f9;
-  --cyan-rgb: 34 211 238;
-  --green: #4ade80;
-  --amber: #fbbf24;
-  --grad-accent: linear-gradient(100deg, #8b5cf6 0%, #4f46e5 45%, #22d3ee 100%);
+  /* 页面底色：全站纯黑，抬升面直接用透明白叠出来 */
+  --bg: #050507;
 
-  /* 字体：等宽用于标签与数字，无衬线用于标题与正文 */
-  /* 等宽栈：拉丁字符仍走 Consolas，中文回退到 PingFang/雅黑，避免小字号下宋体位图发虚 */
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  /* 字号五级：11 / 12 / 14 / 16 / 20，大标题走 clamp */
-  --fs-xs: 11px;
-  --fs-sm: 12px;
-  --fs-base: 14px;
-  --fs-md: 16px;
-  --fs-h3: 20px;
+  /* 冷色点缀：钢青而非霓虹，只用于星点、状态与细节线 */
+  --accent: #a9d3e8;
+  --accent-glow: rgba(140, 186, 210, 0.16);
+
+  /* 文字：主 / 次 / 弱 / 极弱，只用这三档透明度 */
+  --text: #ffffff;
+  --text-2: rgba(255, 255, 255, 0.78);
+  --text-3: rgba(255, 255, 255, 0.60);
+  --text-4: rgba(255, 255, 255, 0.44);
+
+  /* 发丝线：统一三档，全站只用这三个值 */
+  --line: rgba(255, 255, 255, 0.14);
+  --line-soft: rgba(255, 255, 255, 0.09);
+  --line-hi: rgba(255, 255, 255, 0.26);
+
+  /* 字体 */
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+  --sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 
   /* 圆角 */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  --r-l: 18px;
   --r-xl: 22px;
-
-  /* 间距：4pt 刻度 */
-  --s-1: 4px;
-  --s-2: 8px;
   --s-3: 12px;
   --s-4: 16px;
   --s-5: 24px;
-  --s-6: 32px;
   --s-7: 48px;
-  --s-8: 64px;
 
-  /* 结构 / 动效 */
-  --header-h: 70px;
-  --section-y: 112px;
+  /* 结构 / 动效：只保留三档时长，避免每个组件自己定一套节奏 */
+  --header-h: 60px;
+  --section-y: 120px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur: 0.25s;
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-1: 0.18s;   /* 颜色 / 透明度这类微反馈 */
+  --dur-2: 0.34s;   /* 描边 / 位移的标准手感 */
+  --dur-3: 0.56s;   /* 面板、胶囊这类大块移动 */
+  --dur: 0.38s;
+
+  /* 视界几何与吞噬进度：由 script.js 写在这三个变量上 */
+  --hx: 50%;
+  --hy: 26%;
+  --hr: 110px;
+  --eat: 0;
+  --feed: 0;
+  --kick: 0;
+  --sink: 0;
+  --swallow: 0;
+  --bite: 0;
+  /* 吞咽热：开屏封面越过视界那一段（约 0.58–0.985）由脚本驱动，
+     让热环 / 光子环 / 贴图一起「烧」起来 —— 停稳与静止时恒为 0 */
+  --sear: 0;
 }
 
 /* ---------- 基础 ---------- */
 * { box-sizing: border-box; }
-html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); }
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 20px);
+}
 
 body {
   margin: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(90% 54% at 16% 10%, rgba(109, 159, 186, 0.10), transparent 55%),
+    radial-gradient(82% 52% at 86% 90%, rgba(109, 159, 186, 0.07), transparent 58%),
+    radial-gradient(110% 58% at 50% 0%, rgba(14, 24, 33, 0.82) 0%, rgba(7, 8, 11, 0) 58%),
+    #050507;
   color: var(--text);
   font-family: var(--sans);
-  font-size: var(--fs-md);
-  line-height: 1.7;
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: 0.005em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
   overflow-x: hidden;
 }
 
 a { color: inherit; text-decoration: none; }
-h1, h2, h3, p { margin-top: 0; }
-::selection { background: rgb(var(--accent-rgb) / 0.45); color: #fff; }
-:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+h1, h2, h3, p { margin-top: 0; text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
+::selection { background: rgba(169, 211, 232, 0.24); color: #fff; }
+:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.55); outline-offset: 4px; }
 
-.container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 var(--s-5); }
-.mono, .terminal-label { font-family: var(--mono); }
+.container { width: 100%; max-width: 1600px; margin: 0 auto; padding: 0 40px; }
+.mono, .terminal-label { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-/* ---------- 顶部导航 ---------- */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  height: var(--header-h);
-  background: rgb(8 9 15 / 0.94);
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.header-inner { height: 100%; display: flex; align-items: center; gap: var(--s-5); }
-.brand { display: inline-flex; align-items: center; gap: var(--s-3); white-space: nowrap; }
-.brand-mark {
-  width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px;
-  background: linear-gradient(135deg, #a78bfa, #22d3ee);
-  color: #08090f; font-family: var(--mono); font-size: var(--fs-sm); font-weight: 800;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-.brand-text b { display: block; font-size: var(--fs-md); line-height: 1.2; letter-spacing: -0.01em; }
-.brand-text small { display: block; color: var(--muted); font-family: var(--mono); font-size: var(--fs-sm); line-height: 1.3; letter-spacing: 0.04em; }
-
-/* 导航：一组同款胶囊，激活项统一用主色渐变，两个入口完全对称 */
-.main-nav { display: flex; align-items: center; gap: var(--s-1); margin-left: auto; }
-.nav-link {
-  padding: 9px 18px; border-radius: 999px;
-  border: 1px solid transparent;
-  color: var(--muted); font-family: var(--mono); font-size: var(--fs-sm); letter-spacing: 0.08em;
-  transition: color var(--dur) ease, background var(--dur) ease, box-shadow var(--dur) ease;
-}
-.nav-link.active {
-  color: #fff;
-  background: linear-gradient(100deg, #8b5cf6, #6366f1);
-  box-shadow: 0 6px 18px rgba(139, 92, 246, 0.28);
-}
-@media (hover: hover) {
-  .nav-link:not(.active):hover { color: #fff; background: rgba(139, 92, 246, 0.14); }
-  .nav-link.active:hover { box-shadow: 0 8px 22px rgba(139, 92, 246, 0.34); }
-}
-
-/* 导航下拉：悬停展开具体入口，无跳转区块的冗余项 */
-.nav-group { position: relative; display: inline-flex; align-items: center; }
-
-.nav-menu {
-  position: absolute; top: calc(100% + 12px); right: 0; z-index: 70;
-  width: 240px; padding: 10px;
-  max-height: min(72vh, 420px); overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 14px;
-  background: rgba(11, 12, 20, 0.98);
-  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.55);
-  opacity: 0; visibility: hidden; transform: translateY(-6px);
-  transition: opacity 0.2s ease, transform 0.2s var(--ease-out), visibility 0.2s;
-}
-@media (hover: hover) {
-  .nav-group:hover .nav-menu { opacity: 1; visibility: visible; transform: none; }
-}
-.nav-group.is-open .nav-menu { opacity: 1; visibility: visible; transform: none; }
-
-.nav-menu a, .nav-menu-soon {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 10px; border-radius: 9px;
-  transition: background 0.2s ease;
-}
-.nav-menu a b, .nav-menu-soon b { flex: none; color: var(--accent-2); font-family: var(--mono); font-size: 11px; }
-.nav-menu a span, .nav-menu-soon span { min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.35; }
-.nav-menu a small, .nav-menu-soon small { display: block; margin-top: 1px; color: var(--muted); font-size: 11px; font-weight: 400; }
-.nav-menu a:hover { background: rgba(139, 92, 246, 0.14); }
-.nav-menu-soon { opacity: 0.45; cursor: default; }
-
-/* 滚动进度条（由 script.js 注入） */
-.scroll-progress {
-  position: fixed; top: 0; left: 0; width: 100%; height: 2px;
-  z-index: 100; pointer-events: none;
-  background: linear-gradient(90deg, var(--accent), var(--cyan));
-  transform: scaleX(0); transform-origin: 0 50%;
-  box-shadow: 0 0 12px rgb(var(--accent-rgb) / 0.35);
-}
-
-/* ---------- 通用组件 ---------- */
-.terminal-label { display: flex; align-items: center; gap: 9px; margin-bottom: var(--s-4); color: var(--accent-2); font-size: var(--fs-xs); line-height: 1.5; letter-spacing: 0.13em; }
-.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2.4s ease-in-out infinite; }
-
-.section { padding: var(--section-y) 0; }
-.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-6); margin-bottom: var(--s-7); }
-.section-head h2 { margin-bottom: var(--s-3); font-size: clamp(2rem, 4.4vw, 3rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.18; }
-.section-head h2::after {
-  content: ""; display: block; width: 64px; height: 3px; margin-top: var(--s-4);
-  border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--cyan));
-}
-.section-head-copy > p:last-child { margin-bottom: 0; color: var(--muted); }
-
-.gradient-text {
-  background: linear-gradient(95deg, #d8b4fe 0%, #a78bfa 30%, #22d3ee 78%, #7dd3fc 100%);
-  background-size: 200% auto;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: shine 8s linear infinite;
-}
-.accent-dot { background: linear-gradient(90deg, var(--accent), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-
-/* 胶囊：标签类元素的统一样式 */
-.pill {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 3px 10px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px;
-  color: var(--muted); font-size: var(--fs-xs); line-height: 1.6; white-space: nowrap;
-}
-.pill-mono { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; }
-
-/* 按钮 */
-.btn {
-  position: relative; overflow: hidden;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 12px 22px; border: 1px solid transparent; border-radius: var(--r-md);
-  font-size: var(--fs-base); font-weight: 700; white-space: nowrap;
-  -webkit-tap-highlight-color: transparent; user-select: none;
-  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) ease, background var(--dur) ease, border-color var(--dur) ease;
-}
-.btn::after {
-  content: ""; position: absolute; top: 0; left: -60%; width: 45%; height: 100%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-  transform: skewX(-18deg); transition: left 0.7s ease;
+/* ---------- 环境纹理（细网格 + 底噪，垫在内容之下） ---------- */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: 0;
   pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.016) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.016) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 82% 62% at 50% 34%, #000 16%, transparent 88%);
+  mask-image: radial-gradient(ellipse 82% 62% at 50% 34%, #000 16%, transparent 88%);
+  /* 独立合成层：滚动时不再随内容重绘网格与遮罩 */
+  transform: translateZ(0);
 }
-@media (hover: hover) {
-  .btn:hover { transform: translateY(-2px); }
-  .btn:hover::after { left: 120%; }
-}
-.btn-primary {
-  background: var(--grad-accent);
-  color: #07080d; box-shadow: 0 10px 28px rgb(var(--accent-rgb) / 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-@media (hover: hover) {
-  .btn-primary:hover { box-shadow: 0 14px 34px rgb(var(--accent-rgb) / 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
-}
-.btn-ghost { border-color: rgba(255, 255, 255, 0.14); color: var(--text); background: rgba(255, 255, 255, 0.035); }
-@media (hover: hover) {
-  .btn-ghost:hover { border-color: rgb(var(--accent-rgb) / 0.65); background: rgb(var(--accent-rgb) / 0.08); }
-}
-/* 未发布/禁用态：虚线幽灵按钮，避免误导点击 */
-.btn[aria-disabled="true"] { cursor: default; pointer-events: none; }
-.btn.btn-primary[aria-disabled="true"] {
-  background: transparent;
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  color: var(--muted);
-  box-shadow: none;
-}
-
-/* ---------- 首屏 ---------- */
-.hero {
-  position: relative; min-height: calc(100vh - var(--header-h));
-  display: flex; align-items: center; overflow: hidden;
-  background: radial-gradient(ellipse 60% 55% at 12% 8%, rgb(var(--accent-rgb) / 0.12), transparent 70%), var(--bg);
-}
-.hero-grid-bg {
-  position: absolute; inset: 0;
-  background-image: linear-gradient(rgb(var(--accent-rgb) / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--accent-rgb) / 0.05) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 10%, transparent 75%);
-  mask-image: radial-gradient(ellipse at 50% 40%, #000 10%, transparent 75%);
-}
-.orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.5; }
-.orb-one { width: 420px; height: 420px; top: -120px; left: -80px; background: var(--accent); animation: float 14s ease-in-out infinite; }
-.orb-two { width: 380px; height: 380px; right: -100px; bottom: -140px; background: var(--cyan); animation: float 18s ease-in-out infinite reverse; }
-
-.hero-inner { position: relative; z-index: 2; display: grid; grid-template-columns: 1.05fr 0.95fr; align-items: center; gap: var(--s-8); padding-top: var(--s-8); padding-bottom: 88px; }
-
-.hero h1 { margin-bottom: var(--s-5); font-size: clamp(2.6rem, 5.2vw, 4.5rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.16; text-wrap: balance; }
-/* 品牌 slogan 标题：中文七字对句，字号比英文标题收敛，行距放宽 */
-.hero h1.hero-slogan { font-size: clamp(2.4rem, 4vw, 3.5rem); line-height: 1.34; letter-spacing: -0.02em; }
-.hero h1 .line2 { white-space: nowrap; }
-.cursor { display: inline-block; margin-left: 4px; color: var(--cyan); animation: blink 1.1s steps(2) infinite; }
-.hero-desc { margin-bottom: var(--s-6); color: var(--text-dim); font-size: var(--fs-md); line-height: 1.9; text-wrap: pretty; }
-
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-2); }
-/* 首屏主入口：全站视觉权重最高，通栏大按钮 + 呼吸光环 */
-.btn-hero {
-  position: isolate;
-  width: 100%; max-width: 460px; min-height: 80px;
-  padding: 23px 35px 23px 41px;
-  font-size: 22px; font-weight: 800; letter-spacing: 0.03em;
-  border: 0; /* 透明边框 + 渐变背景在 Edge 内核会渲染出左侧青色竖线 */
-  border-radius: 18px;
-  box-shadow: 0 20px 48px rgb(var(--accent-rgb) / 0.3), 0 0 0 6px rgb(var(--accent-rgb) / 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-/* 呼吸光环：独立合成层，不触发文字重绘 */
-.btn-hero::before {
-  content: ""; position: absolute; inset: -8px; z-index: -1;
-  border-radius: 24px; border: 2px solid rgb(var(--accent-rgb) / 0.35);
-  animation: hero-halo 2.8s ease-out infinite; pointer-events: none;
-}
-.btn-hero .hero-arrow {
-  display: inline-grid; place-items: center;
-  width: 42px; height: 42px; margin-left: auto; border-radius: 50%;
-  background: rgb(7 8 13 / 0.2); font-size: 24px; line-height: 1;
-  animation: nudge 1.8s ease-in-out infinite;
-}
-@media (hover: hover) {
-  .btn-hero:hover { transform: translateY(-3px); box-shadow: 0 26px 56px rgb(var(--accent-rgb) / 0.36), 0 0 0 9px rgb(var(--accent-rgb) / 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
-  .btn-hero:hover .hero-arrow { animation: none; transform: translateX(6px); }
-}
-/* 按下时回到原位，形成清晰的触感反馈 */
-.btn:active, .btn-hero:active { transform: translateY(0); transition-duration: 0.08s; }
-.btn-primary:active { box-shadow: 0 6px 16px rgb(var(--accent-rgb) / 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
-
-/* 概览：一行三格，数字 + 说明 */
-.hero-facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--s-7); margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line-soft); }
-.hero-facts div { display: flex; flex-direction: column; }
-.hero-facts strong { font-family: var(--mono); font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.hero-facts span { margin-top: var(--s-1); color: var(--muted); font-size: var(--fs-sm); }
-
-/* 滚动引导：文字 + 鼠标，明确告诉用户往下还有内容 */
-.scroll-cue {
-  position: absolute; left: 50%; bottom: 18px; z-index: 3; transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.12em;
-  color: var(--muted); white-space: nowrap;
-  transition: color var(--dur) ease;
-}
-.cue-label {
-  position: relative; padding: 5px 14px; border-radius: 999px;
-  border: 1px solid var(--line-soft); background: rgb(8 9 15 / 0.5);
-  animation: cue-breathe 2.6s ease-in-out infinite;
-}
-.cue-mouse {
-  width: 24px; height: 38px; padding-top: 7px;
-  border: 1.5px solid rgb(var(--accent-rgb) / 0.5); border-radius: 13px;
-  display: flex; justify-content: center;
-  transition: border-color var(--dur) ease, box-shadow var(--dur) ease;
-}
-.cue-dot { width: 3px; height: 8px; border-radius: 3px; background: linear-gradient(180deg, var(--accent-2), var(--cyan)); animation: cue 1.8s ease-in-out infinite; }
-@media (hover: hover) {
-  .scroll-cue:hover { color: var(--text); }
-  .scroll-cue:hover .cue-mouse { border-color: rgb(var(--accent-rgb) / 0.9); box-shadow: 0 0 18px rgb(var(--accent-rgb) / 0.3); }
-}
-
-/* 首屏右侧的身份卡片 */
-.hero-visual { position: relative; display: grid; place-items: center; }
-.glass-card {
-  position: relative; width: min(100%, 440px); padding: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 22px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025));
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.13);
-  transform: rotate(-1.2deg);
-  transition: transform 0.5s var(--ease-out);
-}
-.glass-card::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb) / 0.55), rgb(var(--cyan-rgb) / 0.55), transparent); }
-@media (hover: hover) {
-  .hero-visual:hover .glass-card { transform: none; }
-}
-.glass-top { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-5); }
-.avatar-hex {
-  width: 54px; height: 60px; flex-shrink: 0; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--accent), var(--cyan)); color: #08090f;
-  font-family: var(--mono); font-size: var(--fs-md); font-weight: 800;
-  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-}
-.glass-id b { display: block; font-size: var(--fs-md); line-height: 1.3; }
-.glass-id span { color: var(--muted); font-family: var(--mono); font-size: var(--fs-xs); }
-.online { margin-left: auto; color: var(--green); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
-
-.waveform { display: flex; align-items: center; justify-content: center; gap: 4px; height: 92px; margin-bottom: var(--s-5); }
-.waveform span {
-  flex: 1; max-width: 10px; height: 92px; border-radius: 5px;
-  background: linear-gradient(to top, var(--accent), var(--cyan));
-  transform-origin: 50% 50%;
-  animation: wave-mid 1.6s ease-in-out infinite;
-}
-.waveform span:nth-child(3n) { animation-delay: -0.4s; }
-.waveform span:nth-child(4n) { animation-delay: -0.8s; }
-.waveform span:nth-child(5n) { animation-delay: -1.2s; }
-
-.glass-tags { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-
-/* ---------- 作品区 ---------- */
-.works { position: relative; background: linear-gradient(180deg, var(--bg-2), var(--bg) 60%); border-top: 1px solid var(--line-soft); }
-
-/* 筛选胶囊：同一列表内切换桌面软件 / 在线工具 */
-.work-filters { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.filter-chip {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 9px 16px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px;
-  background: rgba(255, 255, 255, 0.035); color: var(--text-dim);
-  font-family: var(--mono); font-size: var(--fs-sm); letter-spacing: 0.06em; cursor: pointer;
-  transition: transform var(--dur) var(--ease-out), border-color var(--dur) ease, background var(--dur) ease, color var(--dur) ease;
-}
-.filter-chip.is-active {
-  border-color: rgb(var(--accent-rgb) / 0.75); color: #fff;
-  background: rgb(var(--accent-rgb) / 0.18);
-  box-shadow: 0 6px 18px rgb(var(--accent-rgb) / 0.16);
-}
-@media (hover: hover) {
-  .filter-chip:hover { transform: translateY(-2px); border-color: rgb(var(--accent-rgb) / 0.65); color: #fff; }
-}
-
-.works-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
-.work-card[hidden] { display: none; }
-
-/* 作品卡：--theme 决定图标、预览图与高光的色相 */
-.work-card {
-  --theme: var(--accent);
-  --theme-rgb: var(--accent-rgb);
-  position: relative; isolation: isolate;
-  display: flex; flex-direction: column;
-  border: 1px solid rgba(255, 255, 255, 0.11); border-radius: var(--r-xl); overflow: hidden;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012) 55%, rgb(var(--theme-rgb) / 0.06));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 44px rgba(0, 0, 0, 0.3);
-  transition: translate 0.3s var(--ease-out), border-color 0.3s ease, box-shadow 0.3s ease;
-  scroll-margin-top: calc(var(--header-h) + 24px);
-}
-.work-card.theme-cyan { --theme: var(--cyan); --theme-rgb: var(--cyan-rgb); }
-.work-card.theme-green { --theme: var(--green); --theme-rgb: 74 222 128; }
-.work-card.theme-amber { --theme: var(--amber); --theme-rgb: 251 191 36; }
-.work-card.theme-green .work-preview { background: linear-gradient(140deg, #134e4a, #0f766e 50%, #101f24); }
-.work-card.theme-amber .work-preview { background: linear-gradient(140deg, #78350f, #b45309 50%, #241a10); }
-/* 跟随指针的高光 */
-.work-card::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 0%), rgb(var(--theme-rgb) / 0.14), transparent 60%);
-  opacity: 0; transition: opacity 0.35s ease;
-}
-@media (hover: hover) {
-  .work-card:hover { translate: 0 -3px; border-color: rgb(var(--theme-rgb) / 0.4); box-shadow: 0 24px 52px rgba(0, 0, 0, 0.38); }
-  .work-card:hover::before { opacity: 1; }
-}
-/* 预览区 = 官网 / 工具入口：卡片的主视觉，占比大于正文 */
-.work-preview {
-  position: relative; min-height: 208px;
-  display: grid; place-items: center; overflow: hidden;
-}
-.work-preview:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgb(var(--theme-rgb) / 0.9); }
-.work-card.theme-violet .work-preview { background: linear-gradient(140deg, #2e2a72, #5b21b6 50%, #17153a); }
-.work-card.theme-cyan .work-preview { background: linear-gradient(140deg, #164e63, #0e7490 50%, #0f1b2e); }
-.preview-grid {
-  position: absolute; inset: -24px; opacity: 0.7; will-change: transform;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-  background-size: 24px 24px;
-  animation: grid-drift 18s linear infinite;
-}
-
-/* 预览里的产品窗口示意 */
-.preview-window {
-  position: relative; width: min(76%, 330px);
-  border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 14px; overflow: hidden;
-  background: rgba(8, 9, 15, 0.55);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
-  transform: rotate(-1.5deg);
-  transition: transform 0.45s var(--ease-out);
-}
-@media (hover: hover) {
-  .work-preview:hover .preview-window { transform: none; }
-}
-.pw-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-.pw-bar i { width: 8px; height: 8px; border-radius: 50%; background: #4b5563; }
-.pw-bar i:nth-child(1) { background: #fb7185; }
-.pw-bar i:nth-child(2) { background: #fbbf24; }
-.pw-bar i:nth-child(3) { background: #34d399; }
-.pw-bar span { margin-left: 8px; color: rgba(255, 255, 255, 0.6); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; }
-.pw-body { padding: 12px 16px 14px; }
-.pw-label { display: block; color: rgba(255, 255, 255, 0.6); font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; }
-.pw-value { display: block; margin: 3px 0 10px; color: #fff; font-family: var(--mono); font-size: 22px; font-weight: 700; line-height: 1.2; }
-.pw-value small { font-size: var(--fs-xs); font-weight: 500; color: rgba(255, 255, 255, 0.6); }
-.wave-bars { display: flex; align-items: flex-end; gap: 6px; height: 34px; }
-.wave-bars i {
-  flex: 1; height: 100%; border-radius: 4px;
-  background: rgba(255, 255, 255, 0.9);
-  transform-origin: 50% 100%;
-  animation: wave 1.6s ease-in-out infinite;
-}
-.wave-bars i:nth-child(2n) { animation-delay: -0.4s; }
-.wave-bars i:nth-child(3n) { animation-delay: -0.8s; }
-.wave-bars i:nth-child(5n) { animation-delay: -1.2s; }
-
-/* 发布状态徽标 */
-.preview-badge {
-  position: absolute; top: 14px; right: 14px;
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 5px 12px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px;
-  background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  color: #e2e8f0; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
-}
-.preview-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
-.preview-badge.is-soon i { background: var(--amber); }
-
-/* 悬停覆盖层 → 引导点击进入官网 */
-.preview-cta {
-  position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: flex-start;
-  padding: 18px;
-  background: linear-gradient(180deg, rgb(8 9 15 / 0.38), rgb(8 9 15 / 0.1) 42%, rgb(8 9 15 / 0.3));
-  opacity: 0; transition: opacity var(--dur) ease;
-}
-.preview-cta span {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 0 0 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.55);
-  color: #fff; font-family: var(--sans); font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: 0.02em;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
-  transform: translateY(4px); transition: transform var(--dur) var(--ease-out), border-color var(--dur) ease;
-}
-.preview-cta span::before {
-  content: ""; width: 5px; height: 5px; flex: none; border-radius: 50%;
-  background: rgb(var(--theme-rgb)); box-shadow: 0 0 8px rgb(var(--theme-rgb) / 0.8);
-}
-@media (hover: hover) {
-  .work-preview:hover .preview-cta, .work-preview:focus-visible .preview-cta { opacity: 1; }
-  .work-preview:hover .preview-cta span, .work-preview:focus-visible .preview-cta span { transform: none; }
-  .work-preview:hover .preview-cta span { border-color: rgb(var(--theme-rgb) / 0.75); }
-}
-
-/* 卡片正文：顶部起排、按钮钉底，避免文字块悬浮在卡片正中抢视觉重心 */
-.work-body { display: flex; flex: 1; flex-direction: column; padding: 20px 24px 22px; }
-.work-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); margin-bottom: 10px; }
-.work-index { color: var(--muted); font-family: var(--mono); font-size: var(--fs-sm); letter-spacing: 0.1em; }
-.work-icon {
-  width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px;
-  color: #07080d; font-family: var(--mono); font-size: 17px; font-weight: 800;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.35), transparent), var(--theme);
-  box-shadow: 0 8px 20px rgb(var(--theme-rgb) / 0.3);
-}
-.work-title-row h3 { margin-bottom: 2px; font-size: var(--fs-h3); font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
-.work-kind { color: var(--muted); font-family: var(--mono); font-size: 11px; line-height: 1.5; letter-spacing: 0.075em; }
-/* 形态标签：说明作品是纯软件、纯在线还是两者都有 */
-.work-form {
-  margin-left: auto; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 999px;
-  color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; white-space: nowrap;
-}
-/* 描述与标签整体降一级：更小、更暗、更紧，把注意力让给预览图和标题 */
-.work-desc { margin-bottom: 14px; color: var(--muted); font-size: 13px; line-height: 1.7; text-wrap: balance; }
-.work-tags { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: 14px; }
-.work-meta {
-  display: flex; flex-wrap: wrap; gap: var(--s-5); margin-bottom: 12px; padding-top: 12px;
-  border-top: 1px solid var(--line-soft);
-  color: var(--muted); font-family: var(--mono); font-size: 10px; line-height: 1.6; letter-spacing: 0.075em;
-}
-.work-meta b { color: var(--text); font-size: var(--fs-sm); letter-spacing: 0; }
-/* 入口行 = 卡片的行动重点：按钮放大、带主题色、撑满底部一行，钉在卡片底部 */
-.work-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: auto; padding-top: 4px; }
-.entry {
-  flex: 1 1 0;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 11px 18px; border-radius: 10px;
-  font-size: var(--fs-base); font-weight: 700; white-space: nowrap;
-  transition: transform var(--dur) var(--ease-out), border-color var(--dur) ease, background var(--dur) ease, box-shadow var(--dur) ease, color var(--dur) ease;
-}
-.entry-download {
-  border: 1px solid rgb(var(--theme-rgb) / 0.65);
-  background: linear-gradient(135deg, rgb(var(--theme-rgb) / 0.42), rgb(var(--theme-rgb) / 0.22));
-  color: #fff;
-  box-shadow: 0 8px 22px rgb(var(--theme-rgb) / 0.25);
-}
-.entry-web {
-  border: 1px solid rgb(var(--theme-rgb) / 0.4);
-  background: rgb(var(--theme-rgb) / 0.1);
-  color: #fff;
-}
-@media (hover: hover) {
-  .entry-download:hover { transform: translateY(-1px); border-color: rgb(var(--theme-rgb) / 0.9); background: linear-gradient(135deg, rgb(var(--theme-rgb) / 0.55), rgb(var(--theme-rgb) / 0.32)); box-shadow: 0 10px 26px rgb(var(--theme-rgb) / 0.35); }
-  .entry-web:hover { border-color: rgb(var(--theme-rgb) / 0.7); background: rgb(var(--theme-rgb) / 0.18); }
-}
-/* 未上线作品：用一行状态文字代替点不动的灰按钮 */
-.status-note {
-  color: var(--muted); font-family: var(--mono); font-size: var(--fs-sm); letter-spacing: 0.06em;
-}
-.status-note::before {
-  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 9px;
-  border-radius: 50%; background: var(--amber); vertical-align: 2px;
-}
-
-/* ---------- 页脚 ---------- */
-.site-footer { padding: var(--s-6) 0 40px; border-top: 1px solid var(--line-soft); color: var(--muted); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.05em; }
-.footer-grid { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
-.footer-top { padding: 6px 10px; margin-right: -10px; border-radius: var(--r-sm); transition: color var(--dur) ease, background var(--dur) ease; }
-/* slogan 跟在版权后面；窄屏单独成行，避免中文被切成孤字行 */
-.footer-slogan { display: inline; }
-@media (hover: hover) {
-  .footer-top:hover { color: #fff; background: rgb(var(--accent-rgb) / 0.14); }
-}
-
-/* ---------- 动画 ---------- */
-@keyframes shine { to { background-position: 200% center; } }
-@keyframes blink { 50% { opacity: 0; } }
-@keyframes pulse { 50% { opacity: 0.4; } }
-@keyframes float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(28px, -24px); } }
-@keyframes wave { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(0.95); } }
-@keyframes wave-mid { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
-@keyframes cue { 0% { transform: translateY(0); opacity: 1; } 70%, 100% { transform: translateY(12px); opacity: 0; } }
-@keyframes cue-breathe { 0%, 100% { border-color: var(--line-soft); color: var(--muted); } 50% { border-color: rgb(var(--accent-rgb) / 0.45); color: var(--text); } }
-@keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
-@keyframes hero-halo { 0% { transform: scale(1); opacity: 0.85; } 70%, 100% { transform: scale(1.09); opacity: 0; } }
-@keyframes grid-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(24px, 24px, 0); } }
-
-/* ---------- 打磨层 ---------- */
 body::after {
   content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
+  position: fixed; inset: 0; z-index: 9999;
   pointer-events: none;
-  opacity: 0.035;
+  opacity: 0.028;
+  transform: translateZ(0);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
 }
 
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: #0a0b11; }
-::-webkit-scrollbar-thumb { border-radius: 999px; background: linear-gradient(180deg, rgba(139, 92, 246, 0.7), rgba(34, 211, 238, 0.55)); border: 2px solid #0a0b11; }
+/* 内容抬到星尘与纹理之上 */
+main, .site-footer { position: relative; z-index: 1; }
 
-/* ---------- 动效偏好 ---------- */
+/* ---------- 星尘画布（script.js 注入，仅首页） ---------- */
+.star-canvas {
+  position: fixed; inset: 0; z-index: 1;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+
+/* 透镜层（script.js 注入的画布，压在罩层与内容之上）：
+   画「镜头离视界足够近」才看得见的东西 —— 坠入时从洞口向外吞掉整屏的视界之黑
+   （边缘一圈很细的亮环），以及揭出作品页时退掉的全黑。
+   必须是普通混合（不能用 screen）：黑色要真的盖住下面的内容。
+   几何（洞心 / 视界）仍吃同一套 --hx/--hy/--hr 变量。 */
+.void-lens {  position: fixed; inset: 0; z-index: 4;
+  pointer-events: none;
+}
+
+/* ---------- 黑洞背景贴图（.void-backdrop，仅首页） ---------- */
+.void-backdrop {
+  position: absolute; inset: 0; z-index: 0;
+  pointer-events: none;
+  background-image: url("assets/void-vortex-v2.webp");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% 38%;
+  /* 缩放原点钉在视界上：吞咽时四周的星空向外扩、黑洞本身不动，
+     读起来是「镜头被拽过去」，而不是一张图在原地被放大 */
+  transform-origin: var(--hx, 50%) var(--hy, 26%);
+  /* --zoom：开屏时镜头推近的放大倍率（v51）。黑洞在画面里长大，
+     这一下才是「镜头朝 Gargantua 飞过去」，而不是一张不动的壁纸 */
+  transform:
+    translate3d(var(--plx, 0px), var(--ply, 0px), 0)
+    scale(calc((1 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 + var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022) * var(--zoom, 1)));
+  /* --beam：多普勒增亮（迎面转来的那一侧更亮），只在镜头推近时出现 */
+  filter: brightness(calc(1 + var(--eat, 0) * 0.07 + var(--feed, 0) * 0.06 + var(--kick, 0) * 0.035 + var(--sear, 0) * 0.10 + var(--beam, 0) * 0.10));
+  will-change: transform, filter;
+}
+
+/* ---------- 盘面雾流（.void-mist） ----------
+   贴图里那几缕绕到洞前的物质是死的：无论怎么吞吐，洞里那团云永远不动，
+   一眼就是「一张壁纸」。这里在贴图之上补四团拉长的雾，绕视界慢速公转 ——
+   最里那团直接横穿洞前，暗盘上从此有一缕会动的东西。
+   静止时只是极慢的漂移；有东西掉进去时被 --feed/--swallow/--sear 搅得
+   更快（script.js 随 boost 写入 transform）更亮（下面这条 opacity）。
+   只用 transform/opacity，四团小面积模糊层，合成开销可忽略。 */
+.void-mist {
+  position: absolute; inset: 0; z-index: 2;
+  pointer-events: none;
+  /* 不给容器挂 mask：软件光栅下每帧对四团运动内容重刷遮罩，帧开销直接翻倍。
+     雾的边界由每团自己的径向渐变收 —— 最外一团轨道也压在 2.4 HR 内，
+     出不了「盘面大气」的范围，看起来仍然属于洞 */
+}
+.void-mist i {
+  position: absolute;
+  left: var(--hx, 50%); top: var(--hy, 26%);
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  /* 静止时就有一份常亮的底（云是活的），吞咽时被搅亮 */
+  opacity: clamp(0, calc(0.52 + var(--feed, 0) * 0.26 + var(--swallow, 0) * 0.34 + var(--sear, 0) * 0.46 + var(--kick, 0) * 0.14), 0.95);
+}
+/* 四团雾：越靠里越窄越亮、转得越快（差速自转）。
+   形状都是「高>宽」的竖椭圆 —— 公转的朝向把它们拧成切向的流，
+   而不是一圈轮辐。最里那团贴着视界，横穿暗盘正前方。 */
+.void-mist i:nth-child(1) {
+  width: calc(var(--hr, 110px) * 0.50);
+  height: calc(var(--hr, 110px) * 1.70);
+  margin: calc(var(--hr, 110px) * -0.85) 0 0 calc(var(--hr, 110px) * -0.25);
+  background: radial-gradient(ellipse 50% 50% at 50% 50%,
+    rgba(190, 216, 242, 0.30) 0%, rgba(162, 196, 230, 0.11) 44%, rgba(120, 160, 200, 0) 68%);
+  /* 柔边交给渐变自己收：试过 CSS blur，软件光栅下每帧开销翻倍，观感差别看不出 */
+}
+.void-mist i:nth-child(2) {
+  width: calc(var(--hr, 110px) * 0.62);
+  height: calc(var(--hr, 110px) * 2.30);
+  margin: calc(var(--hr, 110px) * -1.15) 0 0 calc(var(--hr, 110px) * -0.31);
+  background: radial-gradient(ellipse 50% 50% at 50% 50%,
+    rgba(176, 206, 236, 0.24) 0%, rgba(150, 186, 222, 0.09) 46%, rgba(120, 160, 200, 0) 70%);
+}
+.void-mist i:nth-child(3) {
+  width: calc(var(--hr, 110px) * 0.80);
+  height: calc(var(--hr, 110px) * 3.00);
+  margin: calc(var(--hr, 110px) * -1.50) 0 0 calc(var(--hr, 110px) * -0.40);
+  background: radial-gradient(ellipse 50% 50% at 50% 50%,
+    rgba(162, 194, 226, 0.19) 0%, rgba(140, 176, 212, 0.08) 48%, rgba(110, 150, 190, 0) 72%);
+}
+.void-mist i:nth-child(4) {
+  width: calc(var(--hr, 110px) * 0.90);
+  height: calc(var(--hr, 110px) * 2.60);
+  margin: calc(var(--hr, 110px) * -1.30) 0 0 calc(var(--hr, 110px) * -0.45);
+  background: radial-gradient(ellipse 50% 50% at 50% 50%,
+    rgba(148, 182, 214, 0.13) 0%, rgba(128, 164, 200, 0.06) 50%, rgba(100, 140, 180, 0) 74%);
+}
+
+/* ---------- 盘面流场画布（.void-gl） ----------
+   WebGL 在采样时平流贴图 UV —— 运动长在贴图里，不是贴在照片上的贴纸。
+   画布挂同类名（.void-backdrop / .void-eclipse），transform / mask / filter
+   与 div 版完全一致；贴图就绪前保持透明（垫底静态贴图可见），就绪后 0.45s 淡入。
+   不透明度只接管底层画布：复刻层画布的不透明度必须交给 .void-eclipse
+   本来的 clamp(shut + swallow·0.15) —— 若被 is-live 强制成 1，
+   它没画的那几帧（alpha:false 是一整块不透明黑）就会变成
+   一枚常驻的黑盘盖在洞口上，把药丸和「硬币感」一起带出来。 */
+.void-gl {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.void-backdrop.void-gl {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.void-backdrop.void-gl.is-live { opacity: 1; }
+/* 流场画布上的 --zoom 由着色器负责（直接采样贴图上对应位置的那一点），
+   这里不能再叠一份 CSS 缩放 —— 画布被整体放大是把渲染好的像素再插值一遍，
+   会比直接采样贴图多糊一层。其余几项（吃涨 / kick / 热环）照旧跟着走 */
+.void-backdrop.void-gl {
+  transform:
+    translate3d(var(--plx, 0px), var(--ply, 0px), 0)
+    scale(calc(1 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 + var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022));
+}
+/* 流场活着时雾流层退位：运动已经在贴图里，贴纸式的雾团反而「不融合」。
+   雾层只在 GL 不可用 / 贴图上传失败的降级路径上显示 */
+html.gl-live .void-mist { display: none !important; }
+
+/* 视界本体：圆心 / 半径由 script.js 按贴图 cover 规则换算成像素写进变量，
+   边缘辉光与冲击环都挂在这一个点上，永远和贴图里的洞重合 */
+.void-core {
+  position: absolute;
+  left: var(--hx, 50%);
+  top: var(--hy, 26%);
+  width: calc(var(--hr, 110px) * 2);
+  height: calc(var(--hr, 110px) * 2);
+  /* 吞咽时视界跟着贴图一起涨：物质掉进去洞该「吃涨」，
+     一圈实边在原地不动就会和膨胀的贴图脱开，露出两层皮的破绽。
+     式子与 .void-backdrop / .void-eclipse 完全一致，三层永远重合 */
+  transform: translate(-50%, -50%) scale(calc(
+    (1 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 +
+    var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022) * var(--zoom, 1)));
+  pointer-events: none;
+  z-index: 5;
+}
+/* 视界的那一圈「边」：贴图里的光子环是一团柔光，放大到 1440 宽之后
+   内缘是糊的 —— 整颗洞看上去像一张被插值过的壁纸。
+   这里在暗盘边上补一圈 1px 的实光，按角度收放（上缘最亮、下缘让给吸积带），
+   眼睛一旦抓住这条实边，画面就从「糊」变成「锐」，而贴图原本的柔光
+   仍在外圈散开，两者叠起来才是真实的镜头眩光。 */
+.void-core::before {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 241, 255, 0.50);
+  box-shadow:
+    0 0 9px rgba(186, 218, 248, 0.24),
+    inset 0 0 10px rgba(150, 196, 236, 0.14);
+  filter: blur(0.4px);
+  /* 贴图里的洞本身不是正圆：左侧的光子环更亮更外扩。实边若一圈等亮，
+     就会变成「在照片上画了个圆」。这里按贴图的真实受光收放 ——
+     左上最实，右侧退成一线，下缘整段交给吸积带。 */
+  -webkit-mask-image: conic-gradient(from 0deg,
+    rgba(0, 0, 0, 0.60) 0deg, rgba(0, 0, 0, 0.34) 54deg, rgba(0, 0, 0, 0.06) 108deg,
+    rgba(0, 0, 0, 0) 168deg, rgba(0, 0, 0, 0.16) 208deg, rgba(0, 0, 0, 0.82) 252deg,
+    #000 292deg, rgba(0, 0, 0, 0.70) 332deg, rgba(0, 0, 0, 0.60) 360deg);
+  mask-image: conic-gradient(from 0deg,
+    rgba(0, 0, 0, 0.60) 0deg, rgba(0, 0, 0, 0.34) 54deg, rgba(0, 0, 0, 0.06) 108deg,
+    rgba(0, 0, 0, 0) 168deg, rgba(0, 0, 0, 0.16) 208deg, rgba(0, 0, 0, 0.82) 252deg,
+    #000 292deg, rgba(0, 0, 0, 0.70) 332deg, rgba(0, 0, 0, 0.60) 360deg);
+  opacity: clamp(0, calc(0.60 + var(--eat, 0) * 0.40 + var(--feed, 0) * 0.34 + var(--swallow, 0) * 0.30 + var(--sear, 0) * 0.50), 1);
+  will-change: opacity;
+}
+
+/* 视界边缘的辉光：一整圈向外散开的柔光（不是细环 —— 细环会跟贴图里的
+   光子环叠成双线），只在被吸的时候亮，平时是 0 */
+.void-rim {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 360%; height: 360%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(196, 224, 246, 0) 26%,
+    rgba(196, 224, 246, 0.20) 34%,
+    rgba(150, 192, 226, 0.10) 43%,
+    rgba(120, 165, 200, 0.03) 52%,
+    rgba(0, 0, 0, 0) 64%);
+  filter: blur(3px);
+  opacity: clamp(0, calc(var(--eat, 0) * 0.10 + var(--feed, 0) * 0.14 + var(--swallow, 0) * 0.52 + var(--kick, 0) * 0.26 + var(--sear, 0) * 0.20), 1);
+  will-change: opacity;
+}
+/* 每吞掉一屏回弹一道环：不是爆炸，是被带走之后视界自己的一下呼吸 */
+.void-shock {
+  position: absolute; inset: 0;
+  display: block;
+  border-radius: 50%;
+  /* 吞咽瞬间的一记「铃」：太细会被贴图的光子环吃掉，得比环更亮、更厚、带大范围辉光 */
+  border: 2px solid rgba(226, 240, 255, 0.62);
+  box-shadow: 0 0 34px rgba(176, 214, 246, 0.42), 0 0 90px rgba(140, 186, 228, 0.22);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ---------- 顶部导航（固定，压在首屏图上） ---------- */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 60;
+  height: var(--header-h);
+  /* 底色 + 模糊：留出通透度，让玻璃感在纯黑底上也立住 */
+  background: rgba(9, 11, 15, 0.56);
+  border-bottom: 1px solid var(--line-soft);
+  /* 内高光是玻璃的“厚度”来源，与下方内容无关，恒定可见 */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(18px) saturate(112%); -webkit-backdrop-filter: blur(18px) saturate(112%);
+  /* 高度也进过渡：滚动离开首屏时页眉会收 6px，不发过渡就会在开屏
+     推到一半时「跳」一下，这是纯技术噪音 */
+  transition: background var(--dur-2) ease, border-color var(--dur-2) ease,
+    opacity 300ms var(--ease-soft),
+    height 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+/* 滚动离开首屏后加深：白字压到正文上仍可读，同时保留通透。
+   同时整条页眉收 6px —— 只是一点点，但页面进入阅读态时，边界会安静下来 */
+.site-header.is-scrolled {
+  height: 54px;
+  background: rgba(9, 11, 15, 0.80);
+  border-bottom-color: var(--line);
+}
+/* 滚动进度发丝：一条极细的钢青光线在 header 下沿推进 */
+.site-header::after {
+  content: "";
+  position: absolute; left: 0; bottom: -1px;
+  width: calc(var(--sp, 0) * 100%); height: 1px;
+  background: linear-gradient(90deg,
+    rgba(109, 159, 186, 0) 0%,
+    rgba(169, 211, 232, 0.30) 62%,
+    rgba(226, 242, 250, 0.55) 100%);
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+/* 演出期间发丝退场：那 1.3 秒里滚动进度还没意义，露一小截读起来像没画完 */
+html.intro-run .site-header::after { opacity: 0; }
+/* 开屏（进）的页眉：先留 400ms，再用 420ms 退干净。
+   v53 整体收紧到 1.5s 后，坠入在 930ms 开始 —— 400+420=820ms 退完，
+   还留 110ms 余量，黑盘扫过时页眉已经不在。
+   回滚（out）不加 intro-in，页眉整段都在。 */
+html.intro-in .site-header {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms var(--ease-soft) 400ms;
+}
+/* 右侧导轨跟着页眉一起退：它 z70、在黑盘之上，不藏着的话
+   全黑段会留下四道刻度 —— 黑没黑透 */
+html.intro-in .void-rail {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms var(--ease-soft) 400ms;
+}
+
+.header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); }
+
+.brand { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
+.brand-mark {
+  width: 29px; height: 29px; flex-shrink: 0; display: grid; place-items: center;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: #fff; font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.06em;
+  transition: width 0.42s var(--ease-glide), height 0.42s var(--ease-glide), border-radius 0.42s var(--ease-glide), font-size 0.42s var(--ease-glide);
+}
+.brand-text b {
+  display: block; font-size: 16.5px; font-weight: 550; line-height: 1.15; letter-spacing: 0.012em;
+  transition: font-size 0.42s var(--ease-glide);
+}
+.brand-text small {
+  display: block; margin-top: 4px;
+  color: var(--text-4); font-family: var(--mono); font-size: 9.5px;
+  line-height: 1.2; letter-spacing: 0.12em; text-transform: uppercase;
+  transition: opacity var(--dur-2) ease, margin-top 0.42s var(--ease-glide);
+}
+/* 阅读态：字标与右侧控件同步收一档，页眉不会一直占着首屏的分量 */
+.site-header.is-scrolled .brand-mark { width: 26px; height: 26px; border-radius: 7px; font-size: 9px; }
+.site-header.is-scrolled .brand-text b { font-size: 15.5px; }
+.site-header.is-scrolled .brand-text small { opacity: 0.72; margin-top: 3px; }
+
+.header-github {
+  padding: 8px 15px; border: 1px solid var(--line); border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-3); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em;
+  transition: color var(--dur-2) ease, border-color var(--dur-2) ease, background var(--dur-2) ease;
+}
+.site-header.is-scrolled .header-github { padding: 6px 13px; font-size: 10px; }
+@media (hover: hover) {
+  .header-github:hover { color: #fff; border-color: var(--line-hi); background: rgba(255, 255, 255, 0.07); }
+}
+
+/* ---------- 页眉右侧：环境音开关 ---------- */
+.header-actions { display: flex; align-items: center; gap: 10px; }
+
+.sound-toggle {
+  display: inline-flex; align-items: center; gap: 9px;
+  height: 31px; padding: 0 13px;
+  border: 1px solid var(--line-soft); border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-4);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur-2) ease, border-color var(--dur-2) ease, background var(--dur-2) ease,
+    box-shadow var(--dur-2) ease;
+}
+.site-header.is-scrolled .sound-toggle { height: 28px; padding: 0 12px; }
+.sound-bars { display: inline-flex; align-items: flex-end; gap: 2px; width: 13px; height: 10px; }
+.sound-bars i {
+  flex: 1 1 0; height: 100%; border-radius: 1px;
+  background: currentColor; opacity: 0.7;
+  transform: scaleY(0.28); transform-origin: 50% 100%;
+  transition: transform 0.6s var(--ease-soft), opacity var(--dur) ease;
+}
+.sound-bars i:nth-child(2) { transform: scaleY(0.62); }
+.sound-bars i:nth-child(3) { transform: scaleY(0.4); }
+.sound-bars i:nth-child(4) { transform: scaleY(0.78); }
+
+.sound-toggle.is-on {
+  color: var(--text-2);
+  border-color: var(--line-hi);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 0 transparent, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.sound-toggle.is-on .sound-bars i {
+  opacity: 1;
+  animation: sound-bar 2.6s var(--ease-soft) infinite;
+}
+.sound-toggle.is-on .sound-bars i:nth-child(1) { animation-duration: 2.4s; }
+.sound-toggle.is-on .sound-bars i:nth-child(2) { animation-duration: 1.9s; animation-delay: -0.6s; }
+.sound-toggle.is-on .sound-bars i:nth-child(3) { animation-duration: 2.9s; animation-delay: -1.1s; }
+.sound-toggle.is-on .sound-bars i:nth-child(4) { animation-duration: 2.1s; animation-delay: -0.35s; }
+@keyframes sound-bar {
+  0%, 100% { transform: scaleY(0.22); }
+  50% { transform: scaleY(1); }
+}
+
+@media (hover: hover) {
+  .sound-toggle:hover { color: var(--text-2); border-color: var(--line); background: rgba(255, 255, 255, 0.055); }
+}
+.sound-toggle:focus-visible { outline: 1px solid rgba(169, 211, 232, 0.6); outline-offset: 3px; }
+
 @media (prefers-reduced-motion: reduce) {
-  .waveform span, .wave-bars i, .orb, .gradient-text, .cursor, .live-dot, .preview-grid, .cue-label, .cue-dot, .hero-arrow, .btn-hero::before { animation: none !important; }
-  html { scroll-behavior: auto; }
+  .sound-toggle.is-on .sound-bars i { animation: none; }
+  .sound-toggle.is-on .sound-bars i:nth-child(1) { transform: scaleY(0.55); }
+  .sound-toggle.is-on .sound-bars i:nth-child(2) { transform: scaleY(0.9); }
+  .sound-toggle.is-on .sound-bars i:nth-child(3) { transform: scaleY(0.7); }
+  .sound-toggle.is-on .sound-bars i:nth-child(4) { transform: scaleY(1); }
+}
+
+/* ---------- 底部悬浮分段导航 ---------- */
+.dock {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 80;
+  display: flex; align-items: center; gap: 2px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 999px;
+  background: rgba(10, 12, 16, 0.72);
+  backdrop-filter: blur(20px) saturate(112%); -webkit-backdrop-filter: blur(20px) saturate(112%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 18px 46px -24px rgba(0, 0, 0, 0.95);
+  transform: translateX(-50%);
+  transition: opacity 240ms ease;
+}
+/* 演出期间 Dock 先退场：它停在屏幕底部正中，作品页升上来时正好压住
+   「作品，收在一处」这几个字 —— 镜头在走的时候，导航不该抢这一格 */
+html.intro-run .dock { opacity: 0; pointer-events: none; }
+
+/* ---------- 通用组件 ---------- */
+.terminal-label {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: var(--s-4);
+  color: rgba(169, 211, 232, 0.66); font-size: 10.5px; line-height: 1.5;
+  letter-spacing: 0.24em; text-transform: uppercase;
+}
+.live-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(169, 211, 232, 0.10), 0 0 12px var(--accent-glow);
+}
+
+/* 左对齐区块头（对标站的编辑器式排版） */
+.section-head {
+  max-width: none;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 18px;
+  margin: 0 0 60px;
+  text-align: left;
+}
+/* 编号行拉通整栏，右侧用一根淡出的发丝线收尾 —— 版式上把「章」立住 */
+.section-head .terminal-label { margin-bottom: 0; width: 100%; }
+.section-head .terminal-label::after {
+  content: ""; flex: 1 1 auto; height: 1px; min-width: 40px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0));
+}
+.section-head h2 {
+  margin: 0;
+  font-size: clamp(1.85rem, 3.5vw, 2.7rem);
+  font-weight: 500; letter-spacing: 0.01em; line-height: 1.24;
+  color: #fff;
+}
+.section-head > p:last-child {
+  margin: 0; max-width: 46ch;
+  color: var(--text-3); font-size: 15px; line-height: 1.75;
+}
+
+/* 按钮：白填充主按钮 + 玻璃描边次按钮，统一胶囊 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 12px 24px; border: 1px solid transparent; border-radius: 999px;
+  font-size: 14px; font-weight: 500; letter-spacing: 0.02em; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: transform var(--dur-2) var(--ease-out), background var(--dur-2) ease,
+    border-color var(--dur-2) ease, color var(--dur-2) ease, box-shadow var(--dur-2) ease;
+}
+@media (hover: hover) {
+  .btn:hover { transform: translateY(-1px); }
+}
+.btn:active { transform: translateY(0); }
+.btn-primary {
+  background: #f8f9fb; border-color: #f8f9fb; color: #07080a;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset;
+}
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: #ffffff; border-color: #ffffff;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 30px -18px rgba(255, 255, 255, 0.5);
+  }
+}
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line);
+  color: #fff;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+@media (hover: hover) {
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.085); border-color: var(--line-hi); color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+}
+
+/* ---------- 首屏 ---------- */
+
+.hero-inner {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  max-width: 760px;
+  padding: 0 32px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html.js-enabled .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s var(--ease-out); }
-  html.js-enabled .reveal.is-visible { opacity: 1; transform: none; }
-  html.js-enabled .works-grid .work-card.reveal {
-    transition: translate 0.3s var(--ease-out), border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.6s ease, transform 0.6s var(--ease-out);
+  .hero-inner > * { animation: hero-rise 1.15s var(--ease-out) both; }
+  .hero-inner > *:nth-child(1) { animation-delay: 0.08s; }
+  .hero-inner > *:nth-child(2) { animation-delay: 0.24s; }
+  .hero-inner > *:nth-child(3) { animation-delay: 0.40s; }
+  .hero-inner > *:nth-child(4) { animation-delay: 0.56s; }
+  .hero-inner > *:nth-child(5) { animation-delay: 0.72s; }
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: none; }
+}
+/* 大标题不跟着「往上飘一下」，它从下沿被揭起来。
+   一行 60px 的中文整块淡入，读起来像图片加载完；从基线往上揭开，
+   才像幕布拉开 —— 这是首屏唯一一处「有镜头」的入场。
+   节奏要快：慢揭会把切口那一条横线亮上大半秒，看着像字被截断了；
+   0.9 秒走完，配上前面那段淡入，眼睛只记得「刷」地一下。 */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-inner > .hero-slogan {
+    animation-name: hero-unveil;
+    animation-duration: 0.9s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    /* 不要 both：演完就撒手，回到「没有 clip-path」的常态。
+       留着末帧等于给大标题永久挂一层裁剪层，既没用又多一次合成 */
+    animation-fill-mode: backwards;
   }
-  html.js-enabled .works-grid .work-card:nth-child(2).reveal { transition-delay: 0s, 0s, 0s, 0.12s, 0.12s; }
+}
+@keyframes hero-unveil {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(18px); opacity: 0; }
+  34% { opacity: 1; }
+  to { clip-path: inset(-40% -18% -18% -18%); transform: none; opacity: 1; }
+}
+/* 一旦进过开屏，这几个子元素的入场动画就收掉：
+   它带着 fill:both，会一直把 transform 压在最后一帧上，逐层吸入写不进去 */
+.hero-inner.has-intro > * { animation: none; opacity: 1; }
+
+/* 回滚落位那一下：封面从洞里整个吐出来、铺满屏之后，
+   内容再「压实」一下（1.012 → 0.999 → 1），给这趟演出一个收尾的落点。
+   用独立的 scale 属性，不占 transform —— 父层那份是逐帧吸入写的 */
+.hero-inner.is-landed { animation: hero-land 460ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes hero-land {
+  0% { scale: 1.012; }
+  62% { scale: 0.999; }
+  100% { scale: 1; }
+}
+
+.hero-pill {
+  display: inline-flex; align-items: center; gap: 9px;
+  margin-bottom: 26px;
+  padding: 7px 15px; border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  /* 这颗胶囊大半时间压在视界里面：底是纯黑，底板完全看不见，
+     只剩描边和字 —— 所以这两样必须比常规控件亮一档，它才不会「消失」 */
+  color: rgba(255, 255, 255, 0.80);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.15em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-pill .live-dot { animation: pill-dot 4.5s ease-in-out infinite; }
+}
+@keyframes pill-dot { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+.hero-slogan {
+  margin: 0 0 22px;
+  font-size: clamp(2.2rem, 5.1vw, 4rem);
+  font-weight: 500; letter-spacing: 0.012em; line-height: 1.24;
+  text-wrap: balance;
+  /* 白 → 微灰的极浅渐变：主体纯白，只在末端轻微沉灰，不做发光 */
+  background-image: linear-gradient(168deg, #ffffff 46%, rgba(255, 255, 255, 0.90) 82%, rgba(255, 255, 255, 0.78) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.hero-slogan-2 { display: inline; }
+.br-narrow { display: none; }
+
+.hero-desc {
+  margin: 0 0 28px; max-width: 32em;
+  color: var(--text-2); font-size: 15.5px; line-height: 1.8;
+  letter-spacing: 0.012em;
+  text-wrap: pretty;
+}
+
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.btn-hero { min-width: 168px; min-height: 50px; padding: 13px 26px; font-size: 14.5px; }
+.btn-hero .hero-arrow { font-size: 15px; line-height: 1; transition: transform var(--dur) var(--ease-out); }
+@media (hover: hover) {
+  .btn-hero:hover .hero-arrow { transform: translateX(4px); }
+}
+.btn-hero-ghost { min-height: 50px; padding: 13px 22px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em; }
+
+/* 信任行 */
+.hero-trust {
+  margin: 30px 0 0;
+  /* 这一行原来压到 --text-4（0.44）：在纯黑底上它比 Dock 的未选中项还暗，
+     读起来像「没写完的占位」。抬到 0.54 —— 还是最弱的一档，
+     但已经能一眼读完，而不是靠凑近去辨认 */
+  color: rgba(255, 255, 255, 0.54); font-size: 10.5px; letter-spacing: 0.15em;
+}
+.hero-trust i {
+  display: inline-block; width: 2px; height: 2px; margin: 0 13px;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.28); vertical-align: 4px;
+}
+
+
+/* ---------- 作品区 ---------- */
+.works { position: relative; }
+/* 顶部承接首屏的薄光雾：延续冷青余辉，避免首屏与正文出现硬分界 */
+.works::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: -160px; height: 640px; z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 0%, rgba(109, 159, 186, 0.05), transparent 70%),
+    linear-gradient(to bottom, rgba(5, 5, 7, 0.72) 0%, rgba(5, 5, 7, 0) 100%);
+}
+.works .container { position: relative; z-index: 1; }
+
+.show-row {
+  display: grid;
+  grid-template-columns: 1.16fr 0.84fr;
+  align-items: center;
+  gap: clamp(36px, 4.6vw, 68px);
+  padding: 26px;
+  border-radius: var(--r-xl);
+  margin-bottom: 26px;
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+.show-row:last-of-type { margin-bottom: 0; }
+/* 偶数行镜像：文案在左，面板在右 */
+@media (min-width: 901px) {
+  .show-row:nth-of-type(even) { grid-template-columns: 0.84fr 1.16fr; }
+  .show-row:nth-of-type(even) .show-visual { order: 2; }
+  .show-row:nth-of-type(even) .show-info { order: 1; }
+}
+
+/* 视觉面板：产品「标本」位，发丝描边 + 极暗抬升面 */
+.show-visual {
+  position: relative; display: block;
+  min-height: 420px;
+  border: 1px solid var(--line); border-radius: var(--r-xl);
+  background:
+    radial-gradient(120% 74% at 50% 0%, rgba(109, 159, 186, 0.055), rgba(255, 255, 255, 0.012) 46%, rgba(0, 0, 0, 0) 74%),
+    linear-gradient(180deg, #0c0e12 0%, #08090c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  transition: border-color var(--dur-2) var(--ease-soft), translate var(--dur-3) var(--ease-glide), box-shadow var(--dur-3) var(--ease-soft);
+}
+/* 上沿的极细高光，只在中间一段可见：器物口沿的受光，不是整块泛光 */
+.show-visual::before {
+  content: "";
+  position: absolute; top: 0; left: 20%; right: 20%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+  opacity: 0.7; pointer-events: none;
+}
+/* 悬停顶光：一层从面板上沿透下来的极淡冷青，配合边框提亮 */
+.show-visual::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 88% 56% at 50% -12%, rgba(169, 211, 232, 0.09), transparent 64%);
+  opacity: 0;
+  transition: opacity 0.55s var(--ease-soft);
+}
+.show-visual:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); }
+@media (hover: hover) {
+  .show-visual:hover {
+    translate: 0 -3px;
+    border-color: var(--line-hi);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 34px 64px -46px rgba(0, 0, 0, 0.95);
+  }
+  .show-visual:hover::after { opacity: 1; }
+}
+
+/* 标本内部：顶栏 + 主读数 + 元信息 */
+.specimen {
+  position: relative; z-index: 1;
+  min-height: 420px; height: 100%;
+  display: flex; flex-direction: column; justify-content: flex-start;
+  padding: 30px 32px 26px;
+}
+.specimen-wm {
+  position: absolute; right: -10px; bottom: -60px; z-index: 0;
+  font-size: clamp(132px, 12vw, 176px); font-weight: 600;
+  letter-spacing: -0.04em; line-height: 0.8;
+  color: rgba(255, 255, 255, 0.028);
+  user-select: none; pointer-events: none;
+}
+.specimen-top {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.17em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+.st-status { display: inline-flex; align-items: center; gap: 7px; color: rgba(255, 255, 255, 0.66); }
+.st-dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 3px rgba(169, 211, 232, 0.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .st-dot { animation: st-pulse 5s ease-in-out infinite; }
+}
+@keyframes st-pulse {
+  0%, 100% { opacity: 0.72; box-shadow: 0 0 0 3px rgba(169, 211, 232, 0.07); }
+  50% { opacity: 1; box-shadow: 0 0 0 4px rgba(169, 211, 232, 0.12); }
+}
+
+/* 主读数 */
+.meter { position: relative; z-index: 1; margin-top: 24px; }
+.meter-label {
+  margin: 0 0 12px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.17em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+}
+.meter-value {
+  display: flex; align-items: baseline; gap: 12px;
+  margin: 0 0 24px;
+  font-family: var(--mono); font-size: clamp(2.5rem, 4vw, 3.5rem); font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em; line-height: 1;
+  color: #fff;
+}
+.meter-value small {
+  font-size: 9.5px; font-weight: 400; letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.46);
+}
+.meter-bars {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 4px;
+  height: 100px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.meter-bars i {
+  flex: 0 1 12px; width: 12px; min-width: 2px;
+  height: calc(var(--h, 40) * 1%);
+  border-radius: 1.5px 1.5px 0 0;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.10), rgba(226, 242, 250, 0.34));
+}
+.meter-bars i.is-peak {
+  background: linear-gradient(to top, rgba(226, 242, 250, 0.36), rgba(238, 249, 255, 0.78));
+  box-shadow: 0 0 8px rgba(169, 211, 232, 0.22);
+}
+
+/* 面板底部元信息 */
+.specimen-meta {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: auto; padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.specimen-meta span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.specimen-meta small {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.17em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+.specimen-meta b {
+  font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.86);
+  white-space: nowrap;
+}
+
+/* 复制整理器标本：粘贴条目 */
+.paste-lines {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; gap: 7px;
+  margin: 24px 0 18px;
+}
+.paste-line {
+  display: flex; align-items: center; gap: 14px;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 9px;
+  background: rgba(255, 255, 255, 0.032);
+  font-size: 12.5px; color: rgba(255, 255, 255, 0.66);
+}
+.paste-line:nth-child(2) { border-color: rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); }
+.paste-line .no {
+  flex-shrink: 0;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.38);
+}
+.paste-line .txt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.paste-line .copy {
+  flex-shrink: 0; margin-left: auto;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.44);
+}
+.paste-line .copy.is-active {
+  padding: 3px 9px; border-radius: 999px;
+  background: #f8f9fb; color: #07080a;
+}
+.specimen-note {
+  position: relative; z-index: 1;
+  margin: auto 0 0; padding-top: 22px;
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+/* Find BGM Index 标本：搜索与结果 */
+.search-box {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 12px;
+  margin: 24px 0 18px; padding: 13px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.search-box svg { width: 14px; height: 14px; flex-shrink: 0; stroke: rgba(255, 255, 255, 0.45); }
+.search-q { font-family: var(--mono); font-size: 13px; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.82); }
+.search-caret { width: 1px; height: 15px; background: rgba(255, 255, 255, 0.45); animation: caret-blink 1.2s steps(1) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+
+.result-rows { position: relative; z-index: 1; display: flex; flex-direction: column; }
+.result-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 6px;
+  margin: 0 -6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  font-size: 12.5px; color: rgba(255, 255, 255, 0.66);
+  transition: background var(--dur-2) ease, color var(--dur-2) ease;
+}
+@media (hover: hover) {
+  .result-row:hover { background: rgba(255, 255, 255, 0.035); color: rgba(255, 255, 255, 0.82); }
+  .result-row:hover .idx { color: rgba(255, 255, 255, 0.55); }
+}
+.result-row .idx { font-family: var(--mono); font-size: 9px; color: rgba(255, 255, 255, 0.38); transition: color var(--dur-2) ease; }
+.result-row .tname { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.result-row .src { margin-left: auto; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.42); }
+.result-row .dur { font-family: var(--mono); font-size: 10px; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.50); }
+
+/* 文案列 */
+.show-index {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 20px;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.50);
+}
+.show-index b { color: rgba(255, 255, 255, 0.90); font-size: 12.5px; font-weight: 500; }
+.show-index i { width: 44px; height: 1px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.26), transparent); }
+
+.show-info h3 {
+  margin-bottom: 14px;
+  font-size: clamp(1.5rem, 2.2vw, 1.85rem);
+  font-weight: 550; letter-spacing: -0.004em; line-height: 1.3;
+}
+.show-info h3 a { transition: color var(--dur-2) ease; }
+@media (hover: hover) {
+  .show-info h3 a:hover { color: #fff; }
+}
+.show-desc {
+  max-width: 34em; margin-bottom: 22px;
+  color: var(--text-2); font-size: 15px; line-height: 1.8;
+  text-wrap: pretty;
+}
+.show-meta {
+  display: flex; flex-wrap: wrap; gap: 8px 20px;
+  margin-bottom: 24px; padding-top: 15px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+}
+.show-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* 未上线作品的行内状态 */
+.status-note {
+  color: var(--text-3); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.1em;
+}
+.status-note::before {
+  content: ""; display: inline-block; width: 4px; height: 4px; margin-right: 9px;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.26); vertical-align: 2px;
+}
+
+/* ---------- FAQ ---------- */
+/* 答疑改成一条「索引清单」：发丝分隔 + 编号，不再是一叠卡片。
+   卡片两栏排下来，展开一条就会在另一栏留下半屏空白；清单随内容自然生长，
+   也更安静 —— 这一屏的任务是回答，不是展示面板 */
+.faq-list {
+  display: flex; flex-direction: column;
+  border-top: 1px solid var(--line-soft);
+  counter-reset: faq;
+}
+.faq-item {
+  counter-increment: faq;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  transition: background var(--dur-3) var(--ease-soft), border-color var(--dur-2) ease;
+}
+.faq-item[open] {
+  border-bottom-color: var(--line);
+  background: linear-gradient(90deg, rgba(169, 211, 232, 0.055), rgba(169, 211, 232, 0.012) 44%, transparent 76%);
+}
+@media (hover: hover) {
+  .faq-item:not([open]):hover { background: rgba(255, 255, 255, 0.022); }
+}
+.faq-item summary {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+  padding: 13px 2px 13px 44px; cursor: pointer; list-style: none;
+  color: rgba(255, 255, 255, 0.92); font-size: 15.5px; font-weight: 500; letter-spacing: 0.005em; line-height: 1.55;
+  transition: color var(--dur-1) ease;
+}
+/* 左侧编号：把问句排成一条有索引的清单 */
+.faq-item summary::before {
+  content: "0" counter(faq);
+  position: absolute; left: 2px; top: 50%; translate: 0 -50%;
+  color: rgba(255, 255, 255, 0.30); font-family: var(--mono); font-size: 9.5px;
+  font-weight: 400; letter-spacing: 0.12em;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+@media (hover: hover) {
+  .faq-item summary:hover { color: #fff; }
+  .faq-item summary:hover .faq-sign { color: rgba(255, 255, 255, 0.8); }
+}
+
+/* 加减号用两根 1px 发丝画：加号在展开时只收掉竖笔，留下的是一道干净横线，
+   不是把一个「＋」转 45° 变成「×」 */
+.faq-sign {
+  position: relative; width: 12px; height: 12px; flex: 0 0 12px;
+  color: rgba(255, 255, 255, 0.42);
+  transition: color var(--dur-1) ease;
+}
+.faq-sign::before,
+.faq-sign::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  background: currentColor; border-radius: 1px;
+}
+.faq-sign::before { width: 12px; height: 1px; translate: -50% -50%; }
+.faq-sign::after {
+  width: 1px; height: 12px; translate: -50% -50%;
+  transition: scale var(--dur-2) var(--ease-out), opacity var(--dur-1) ease;
+}
+.faq-item[open] .faq-sign { color: rgba(255, 255, 255, 0.62); }
+.faq-item[open] .faq-sign::after { scale: 1 0; opacity: 0; }
+
+.faq-item > p {
+  margin: 0 2px 20px 44px; max-width: 72ch;
+  color: var(--text-2); font-size: 14.5px; line-height: 1.8;
+}
+
+/* 展开/收起改成高度过渡，替代浏览器默认的硬切
+   仅在新版 Chromium 生效；不支持时保持原生瞬开，不会出现折叠异常 */
+@supports (interpolate-size: allow-keywords) {
+  /* 只作用在折叠项上，避免全站尺寸插值带来的额外样式计算 */
+  .faq-item { interpolate-size: allow-keywords; }
+  .faq-item::details-content {
+    block-size: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      block-size var(--dur-2) var(--ease-out),
+      opacity var(--dur-1) ease,
+      content-visibility var(--dur-2) allow-discrete;
+  }
+  .faq-item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
+
+.faq-cta { display: flex; justify-content: flex-start; margin-top: 26px; }
+
+/* ---------- 页脚 ---------- */
+.site-footer {
+  position: relative;
+  padding: 88px 0 calc(52px + 46px);
+  border-top: 1px solid var(--line-soft);
+  overflow: hidden;
+}
+
+.footer-cols { display: grid; grid-template-columns: 1.7fr 1fr 1fr; gap: var(--s-7); margin-bottom: 0; }
+.footer-brand .footer-slogan { margin: 16px 0 0; color: var(--text-3); font-size: 13.5px; line-height: 1.7; letter-spacing: 0.01em; }
+.footer-col { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.footer-col-title {
+  margin-bottom: 6px;
+  color: rgba(255, 255, 255, 0.38);
+  font-family: var(--mono); font-size: 10px; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase;
+}
+.footer-col a { color: rgba(255, 255, 255, 0.52); font-size: 13.5px; transition: color var(--dur) ease; }
+@media (hover: hover) {
+  .footer-col a:hover { color: #fff; }
+}
+
+/* 巨型字标：只露出上半部分，从底部升起 */
+.footer-giant {
+  container-type: inline-size;
+  height: clamp(58px, 8.6vw, 128px);
+  margin-top: 56px;
+  padding: 0 clamp(20px, 3vw, 40px);
+  overflow: hidden;
+  display: flex; align-items: flex-start; justify-content: center;
+  /* 渐隐挂在容器上，不挂在字上：字本身有 179px 高，容器只露 124px，
+     挂在字上的渐变还没走到全透明就被容器裁断，底缘会留一道硬切线。
+     挂在容器上，渐变正好铺满「看得见的那一段」，收口是化开的 */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 64%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 64%, transparent 100%);
+}
+.footer-watermark {
+  margin: 0;
+  font-weight: 700; font-size: clamp(56px, 14vw, 208px);
+  line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap;
+  user-select: none; pointer-events: none;
+  background: linear-gradient(180deg, rgba(226, 242, 250, 0.15) 0%, rgba(169, 211, 232, 0.045) 52%, rgba(255, 255, 255, 0) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@supports (font-size: 1cqw) {
+  .footer-watermark { font-size: min(14vw, 208px, 14.8cqw); }
+}
+
+.footer-bottom {
+  position: relative;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3);
+  max-width: 1600px; margin: 0 auto;
+  padding: 22px 32px 0;
+  border-top: 1px solid var(--line-soft);
+  color: rgba(255, 255, 255, 0.44);
+  font-size: 11.5px; letter-spacing: 0.06em;
+}
+.footer-note { color: rgba(255, 255, 255, 0.38); }
+.footer-top { padding: 6px 10px; margin-right: -10px; border-radius: 8px; transition: color var(--dur) ease, background var(--dur) ease; }
+@media (hover: hover) {
+  .footer-top:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+}
+
+/* ---------- 滚动条（中性细条） ---------- */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #050505; }
+::-webkit-scrollbar-thumb { border-radius: 999px; background: #232326; border: 2px solid #050505; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a3f; }
+
+/* ---------- 动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .search-caret { animation: none !important; }
+  html { scroll-behavior: auto; }
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 980px) {
-  .hero { flex-direction: column; justify-content: center; }
-  .hero-inner { width: 100%; grid-template-columns: 1fr; gap: var(--s-7); padding-top: var(--s-7); padding-bottom: 0; }
-  .hero-visual { width: 100%; max-width: 460px; margin: 0 auto; }
-  .section-head { flex-direction: column; align-items: flex-start; }
-  .work-preview { min-height: 176px; }
-  .work-body { padding: 18px 20px 20px; }
+/* 原来是 1024 就拆成单列：1024×768 这类平板横屏正好卡在线上，
+   上下叠起来总高 830px 装不进 768，卡片被裁、Dock 压在行上。
+   放宽到 900 再拆，1024 保持左右两栏，高度就够用了 */
+@media (max-width: 900px) {
+  .show-row,
+  .show-row:nth-of-type(even) { grid-template-columns: 1fr; gap: 26px; padding: 22px; }
+  .show-row .show-visual,
+  .show-row:nth-of-type(even) .show-visual { order: 2; min-height: 380px; }
+  .show-row .show-info,
+  .show-row:nth-of-type(even) .show-info { order: 1; }
+  .specimen { min-height: 380px; padding: 28px 28px 24px; }
+  .specimen-wm { font-size: 150px; }
 }
-@media (min-width: 641px) and (max-width: 980px) {
-  /* 平板端将滚动提示放回文档流，避免与身份卡底边重叠 */
-  .scroll-cue { position: static; transform: none; margin: 24px auto; }
-}
+
 @media (max-width: 640px) {
-  :root { --section-y: 80px; }
-  .container { padding: 0 18px; }
-  .header-inner { gap: var(--s-2); }
-  /* 窄屏只留品牌图形，让三个导航胶囊有足够空间且保持同款 */
-  .brand-text { display: none; }
-  .nav-link { padding: 8px 11px; letter-spacing: 0.04em; }
-  .nav-menu { width: 230px; top: calc(100% + 8px); }
-  .hero h1 { font-size: clamp(2.1rem, 8.4vw, 2.7rem); }
-  .hero h1.hero-slogan { font-size: clamp(2rem, 8.2vw, 2.4rem); }
-  .btn-hero { max-width: none; min-height: 78px; padding: 18px 20px 18px 26px; font-size: 20px; justify-content: space-between; }
-  .btn-hero .hero-arrow { width: 40px; height: 40px; font-size: 22px; }
-  .hero-desc br { display: none; }
-  .footer-slogan { display: block; margin-top: 4px; }
-  .footer-sep { display: none; }
-  .hero-facts { justify-content: space-between; gap: var(--s-3); }
-  .hero-facts strong { font-size: 18px; }
-  .scroll-cue { position: static; transform: none; margin: 12px auto 20px; }
-  .cue-label { font-size: 10px; letter-spacing: 0.06em; padding: 4px 12px; }
-  .cue-mouse { display: none; }
-  .glass-card { padding: 22px; }
-  /* 窄屏：单列作品卡，预览窗口收紧，给右上角状态徽标留出空间 */
-  .works-grid { grid-template-columns: 1fr; gap: var(--s-4); }
-  .work-preview { min-height: 184px; }
-  .preview-window { width: min(76%, 340px); }
-  .pw-body { padding: 12px 16px 14px; }
-  .wave-bars { height: 34px; }
-  .work-body { padding: 24px 20px; }
-  .filter-chip { padding: 8px 13px; }
-  .footer-grid { flex-direction: column; align-items: flex-start; }
+  :root { --section-y: 88px; --header-h: 56px; }
+  .container { padding: 0 20px; }
+  .brand-text small { display: none; }
+  .header-github { padding: 7px 12px; font-size: 10.5px; }
+  .header-actions { gap: 8px; }
+  .sound-toggle { height: 29px; padding: 0 10px; gap: 0; }
+  .sound-label { display: none; }
+  .hero-inner { max-width: 342px; padding: 0 18px; }
+  .hero-pill { font-size: 11px; padding: 6px 13px; letter-spacing: 0.08em; margin-bottom: 26px; }
+  .hero-slogan { font-size: clamp(2rem, 9.2vw, 2.7rem); margin-bottom: 22px; }
+  .hero-desc { max-width: 26em; font-size: 14px; margin-bottom: 24px; line-height: 1.72; text-wrap: balance; }
+  /* 竖屏下 hero 自己还有 32px 内边距，正文只剩 314px，第二句会多掉一个「。」。
+     去掉这层，和页面其它区块一样用 20px 边距 —— 既对齐，也刚好让两句话各占一行 */
+  .scene--hero .hero-inner { padding: 0; }
+  .hero-actions { width: 100%; gap: 10px; }
+  .btn-hero, .btn-hero-ghost { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 12px 10px; font-size: 13.5px; }
+  .hero-trust { display: none; }
+  .hero-trust i { margin: 0 8px; }
+  .hero-desc .br-wide { display: none; }
+  .hero-desc .br-narrow { display: inline; }
+  .section-head { margin-bottom: 44px; }
+  .show-row { padding: 12px; margin-bottom: 18px; }
+  .show-visual { min-height: 340px; }
+  .specimen { min-height: 340px; padding: 24px 22px 20px; }
+  .specimen-top { font-size: 9px; letter-spacing: 0.1em; }
+  .meter { margin-top: 18px; }
+  .meter-value { font-size: 2.4rem; margin-bottom: 16px; }
+  .meter-bars { height: 86px; gap: 4px; }
+  .specimen-meta { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .specimen-meta span:last-child { grid-column: 1 / -1; }
+  .show-info h3 { font-size: 1.6rem; }
+  /* 竖屏一行只有 25 字，长句很容易把「器。」这种两字尾行甩出来。
+     平衡换行让三行长度接近，尾行不再是一个孤字 */
+  .show-desc { text-wrap: balance; }
+  /* 竖屏的作品页内容被底对齐推到黑洞盘面上：给压在环光上的小字一层极淡的
+     暗影，亮带从字后穿过时仍然读得清，又不至于像加了一块底板 */
+  .scene--work .work-kicker,
+  .scene--work .show-desc,
+  .scene--work .show-meta { text-shadow: 0 1px 14px rgba(3, 5, 8, 0.9); }
+  /* 作品页的编号行正好落在吸积盘的亮线上，会被看成一条删除线。
+     只把这一行视觉下移 14px（不占布局），让它从亮带下方开始 */
+  .scene--work .work-kicker { transform: translateY(14px); }
+  .show-actions { gap: 8px 10px; }
+  .show-actions .btn { flex: 1 1 0; }
+  .show-actions .status-note { flex: 1 1 100%; margin-top: 2px; }
+  .status-note { font-size: 10px; letter-spacing: 0.08em; }
+  .faq-item { padding: 0; }
+  .faq-item summary { padding: 12px 0 12px 28px; font-size: 15px; }
+  .faq-item summary::before { font-size: 9.5px; }
+  .faq-item > p { margin-left: 28px; margin-bottom: 18px; font-size: 14px; line-height: 1.72; }
+  .footer-cols { grid-template-columns: 1fr; gap: 32px; }
+  .footer-giant { margin-top: 38px; height: 62px; }
+  .footer-note { display: none; }
+  .footer-bottom { justify-content: center; padding: 20px 20px 0; text-align: center; }
+  .dock { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .dock button { padding: 9px 16px; font-size: 13px; }
+  .site-footer { padding-bottom: calc(58px + 34px); }
 }
 
 @media (max-width: 360px) {
-  /* 320px 宽度下让首屏状态行保持单行，避免末尾年份单独折行 */
-  .terminal-label { letter-spacing: 0.07em; }
-  /* 给预览入口留出与产品窗口之间的安全间距 */
-  .preview-cta { padding-top: 13px; }
+  .hero-trust { letter-spacing: 0.02em; }
+  .dock button { padding: 8px 13px; }
+  .meter-bars { height: 72px; }
+}
+
+/* ============================================================
+   虚空流 · VOID FLOW
+   滚动不再是页面位移，而是把当前场景一步步收进视界。
+   ------------------------------------------------------------
+   1. .void-hole 固定在视口中心，全站只有一个黑洞，永不移动；
+   2. 每个 .scene 是一张满屏「底片」，由 script.js 按滚动进度
+      向内收缩 / 旋转 / 失焦 / 熄灭，形成被吸入的轨迹；
+   3. 无 JS 或 prefers-reduced-motion 时退回普通文档流：
+      黑洞仍固定在背景里，内容正常上下滚动 —— 降级但不出错。
+   ============================================================ */
+
+/* ---------- 1. 固定黑洞核心 ---------- */
+.void-hole {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* 分屏吸附下，滚动位移全部由脚本逐帧写入；
+   一旦还留着 scroll-behavior:smooth，每一帧都会变成一次独立补间，直接打架 */
+html.void-on {
+  scroll-behavior: auto;
+  overscroll-behavior-y: none;
+  /* 场景切到 visibility:hidden 时，Chrome 的滚动锚定会挑新锚点并把
+     滚动位置往回拽几十像素（表现为每次手势开头向上抖一下） */
+  overflow-anchor: none;
+}
+
+/* 可读性压暗：只压到「能读」为止，再重一点光子环就被抹平了；
+   上下两端压住页眉与 Dock，边缘收回到 0，不留直边 */
+.void-hole::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 4;
+  pointer-events: none;
+  background:
+    /* 画面在黑里结束，而不是被视口裁断。
+       贴图是一张满幅壁纸：吸积带横贯全屏、一直顶到左右两条边线，
+       四角又是被抬过的蓝灰 —— 一眼就是「一张图铺满」。
+       这一层从视界往外把画面按页面底色收掉，带子在离边线还很远的地方
+       就沉进 #050507，四周的黑于是回到「场景」而不是「画框」。
+       必须用「盖一层底色」而不是给贴图加 mask：贴图下面垫着 body 的
+       两团冷色环境光，mask 一开就把那两团灰蓝露出来，边角反而更亮。 */
+    radial-gradient(ellipse 74% 68% at var(--hx, 50%) var(--hy, 26%),
+      rgba(5, 5, 7, 0) 0 38%,
+      rgba(5, 5, 7, 0.30) 58%,
+      rgba(5, 5, 7, 0.66) 76%,
+      rgba(5, 5, 7, 0.90) 90%,
+      #050507 100%),
+    radial-gradient(ellipse 52% 46% at 50% 50%,
+      rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.22) 56%, rgba(0, 0, 0, 0) 82%),
+    linear-gradient(to bottom,
+      rgba(4, 5, 7, 0.58) 0%, rgba(4, 5, 7, 0) 20%,
+      rgba(4, 5, 7, 0) 78%, rgba(4, 5, 7, 0.60) 100%);
+}
+
+/* 事件视界：盖在场景栈之上的一枚纯黑圆盘。
+   只在被吸的时候显形（静止时完全透明，不挡首屏压在洞上的标签），
+   内容越过这一圈就被挡住，而不是半透明地飘在黑洞里 */
+/* 视界复刻层：把「黑洞本身」原样再画一遍，压在内容之上。
+   不是画一个黑圆 —— 黑圆会把贴图里的光子环和绕到洞前的吸积带一起抹掉，
+   洞就变成一枚扁平硬币。这里用的是同一张贴图、同一套尺寸/位置/视差/缩放/亮度，
+   所以复刻层与底层像素完全重合，唯一被它盖住的就是「内容」：
+   内容跑到视界里面就被真黑洞挡住，而洞该有的样子一点没少。
+   遮罩边缘留 20% 羽化，羽化区里复刻层与底图相同，看不出接缝。 */
+.void-eclipse {
+  position: fixed; inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image: url("assets/void-vortex-v2.webp");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% 38%;
+  transform-origin: var(--hx, 50%) var(--hy, 26%);
+  /* 视界跟着镜头一起长大（--zoom）；遮罩半径同步乘上它，
+     否则放大的贴图会从切边外露出一圈「新长出来的洞」 */
+  transform:
+    translate3d(var(--plx, 0px), var(--ply, 0px), 0)
+    scale(calc((1 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 + var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022) * var(--zoom, 1)));
+  filter: brightness(calc(1 + var(--eat, 0) * 0.07 + var(--feed, 0) * 0.06 + var(--kick, 0) * 0.035 + var(--sear, 0) * 0.10));
+  /* 切边就落在纯黑到透明的这一小段里，不留大头羽化 ——
+   羽化一宽，内容就被黑洞的暗部压成一片灰，那才是「遮挡」的来源。
+   软边交给上面那道热环去盖。
+   切边半径跟着总缩放走（与 backdrop / core 同一条式子）：
+   吞咽时视界在吃涨，遮罩若钉在原来的 --hr 上，
+   涨出来的贴图会从切边外露出一圈「新长出来的洞」 */
+  -webkit-mask-image: radial-gradient(circle at var(--hx, 50%) var(--hy, 26%),
+    #000 0 calc(var(--hr, 110px) * var(--zoom, 1) * (0.9 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 + var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022)),
+    rgba(0, 0, 0, 0) calc(var(--hr, 110px) * var(--zoom, 1) * (1.08 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 + var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022)));
+  mask-image: radial-gradient(circle at var(--hx, 50%) var(--hy, 26%),
+    #000 0 calc(var(--hr, 110px) * var(--zoom, 1) * (0.9 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 + var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022)),
+    rgba(0, 0, 0, 0) calc(var(--hr, 110px) * var(--zoom, 1) * (1.08 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 + var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022)));
+  /* 静止时整层透明（首页标题本来就压在洞口上，不能一直被切），吞咽时才浮起来。
+     不能只跟 --eat 走：eat 在 0.28 屏就已经满，那时内容还没缩到视界，
+     一块全黑的圆盘直接把标题中间咬掉一圈，旁边的字却一点没动 —— 这就是「遮挡感」。
+     所以主项给 --swallow（真压在视界上的量），eat 只占一点底。
+     系数又提了一档：逐字 + 整块变形上线后，压在视界里面的部分本来就该完全看不见，
+     1.9/0.35 只在盘面外缘给出 0.87，卡片会透出一块灰影，像浮在洞前面 */
+  opacity: clamp(0, calc(var(--shut, 0) + var(--swallow, 0) * 0.15), 1);
+}
+/* 复刻层的流场画布：--zoom 同样交给着色器，CSS 只留吃涨 / kick / 热环 */
+.void-eclipse.void-gl {
+  transform:
+    translate3d(var(--plx, 0px), var(--ply, 0px), 0)
+    scale(calc(1 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 + var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022));
+}
+
+/* 视界外侧的暗晕（已弃用：它连吸积带一起压暗，整圈变成一块灰疤。
+   内容「在碰到硬边之前先暗下去」这件事改由 eclipse 的宽羽化来做 —— 见下面 .void-eclipse） */
+
+/* 被吃掉的东西在环上留下的光：贴着视界的一圈热环 + 一枚会扫过去的亮斑。
+   它的作用不只是好看 —— 内容的切边正好落在这道环上，
+   亮环压住切边，就看不见「圆形切口」，只看见东西在发光的地方消失。 */
+.void-bite {
+  position: fixed;
+  left: var(--hx, 50%); top: var(--hy, 26%);
+  width: calc(var(--hr, 110px) * 3.4);
+  height: calc(var(--hr, 110px) * 3.4);
+  margin: calc(var(--hr, 110px) * -1.7) 0 0 calc(var(--hr, 110px) * -1.7);
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: clamp(0, calc(var(--swallow, 0) * 1.35 + var(--sear, 0) * 0.95), 1);
+  transform: scale(calc((1 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.045 + var(--kick, 0) * 0.02 + var(--sear, 0) * 0.03) * var(--zoom, 1)));
+  will-change: opacity, transform;
+}
+/* 一圈贴着视界的热环：宽度很窄，靠模糊糊出去，不许出现一圈「描边」 */
+.void-bite::before {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%,
+    rgba(206, 232, 255, 0) 0 calc(var(--hr, 110px) * 0.9),
+    rgba(214, 238, 255, 0.7) calc(var(--hr, 110px) * 1.0),
+    rgba(170, 208, 244, 0.26) calc(var(--hr, 110px) * 1.16),
+    rgba(150, 192, 230, 0) calc(var(--hr, 110px) * 1.5));
+  filter: blur(6px);
+}
+/* 扫过去的那一笔：锥形亮斑 + 长尾，每吞一屏转 140° */
+.void-bite::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg,
+    rgba(232, 245, 255, 0.85) 0deg,
+    rgba(178, 216, 250, 0.34) 16deg,
+    rgba(150, 192, 230, 0.08) 40deg,
+    rgba(150, 192, 230, 0) 78deg,
+    rgba(150, 192, 230, 0) 292deg,
+    rgba(150, 192, 230, 0.08) 330deg,
+    rgba(178, 216, 250, 0.34) 344deg,
+    rgba(232, 245, 255, 0.85) 360deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%,
+    rgba(0, 0, 0, 0) 0 calc(var(--hr, 110px) * 0.92),
+    #000 calc(var(--hr, 110px) * 1.02),
+    rgba(0, 0, 0, 0) calc(var(--hr, 110px) * 1.4));
+  mask-image: radial-gradient(circle at 50% 50%,
+    rgba(0, 0, 0, 0) 0 calc(var(--hr, 110px) * 0.92),
+    #000 calc(var(--hr, 110px) * 1.02),
+    rgba(0, 0, 0, 0) calc(var(--hr, 110px) * 1.4));
+  filter: blur(4px);
+  transform: rotate(calc(var(--bite, 0) * 1deg));
+}
+   /* ---------- 2. 场景 ---------- */
+/* 罩层：首屏把黑洞完整露出来，滚过标题后压到 0.94 —— 正文退回子页那种深底，
+   像已经进到视界里面。层序压在黑洞之上、内容之下，所以只吃背景不吃字。 */
+.void-veil {
+  position: fixed; inset: 0; z-index: 2;
+  pointer-events: none;
+  background: #050507;
+  opacity: var(--veil, 0);
+}
+
+/* 视界吐出封面时的一圈「光子环」：只贴着洞口，不铺满屏，也不把黑洞洗亮。
+   以前是一团 screen 混合的白光，整颗洞会变成灰球；现在是 1px 的细环 +
+   极窄的冷光，只有环在动。只有回滚演出写 --flare，静止恒为 0。 */
+.void-flare {
+  position: fixed;
+  left: var(--hx, 50%); top: var(--hy, 26%);
+  width: calc(var(--hr, 110px) * 2.02);
+  height: calc(var(--hr, 110px) * 2.02);
+  margin: calc(var(--hr, 110px) * -1.01) 0 0 calc(var(--hr, 110px) * -1.01);
+  z-index: 5;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 242, 255, 0.72);
+  box-shadow:
+    0 0 calc(var(--hr, 110px) * 0.09) rgba(196, 226, 250, 0.34),
+    inset 0 0 calc(var(--hr, 110px) * 0.09) rgba(196, 226, 250, 0.22);
+  opacity: var(--flare, 0);
+  /* 环贴着视界走：回滚时黑洞带着一点过冲放大，环要跟在同一个尺寸上 */
+  transform: scale(calc((0.94 + var(--flare, 0) * 0.10) * var(--zoom, 1)));
+  filter: blur(0.35px);
+  will-change: opacity, transform;
+}
+/* 环外再一圈更淡的余辉：跟着同一个 --flare 起落，不另建时间轴 */
+.void-flare::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--hr, 110px) * -0.085);
+  border-radius: 50%;
+  border: 1px solid rgba(174, 210, 244, 0.34);
+  opacity: calc(var(--flare, 0) * 0.6);
+}
+
+/* ---------- 回滚时边缘压下来的一记暗闪（.void-rush） ---------- */
+/* 只在往上滚、镜头被甩回顶上的那一下出现（v51 起开屏「进」不再用它：
+   隧道压暗是超空间的语法，坠向视界靠的是黑洞长大、尘埃外掠和坠入时掠过的那圈亮环）。
+   几何一次画死（圆心/半径都来自视界变量），逐帧只动 opacity：
+   改渐变停靠点会让这一整层每帧重画一次，实测掉 10% 帧，不值。 */
+.void-rush {
+  position: fixed; inset: 0; z-index: 5;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--hx, 50%) var(--hy, 26%),
+    rgba(2, 3, 5, 0) 0,
+    rgba(2, 3, 5, 0) calc(var(--hr, 110px) * 1.55),
+    rgba(2, 3, 5, 0.10) calc(var(--hr, 110px) * 2.25),
+    rgba(2, 3, 5, 0.42) 56%,
+    rgba(2, 3, 5, 0.74) 100%);
+  opacity: 0;
+  /* translateZ(0) + contain:paint 让这一层成为「画完即封存」的独立层：
+     逐帧只改 opacity 时浏览器不用把下面的整页重新合成一遍。
+     两者一起加实测帧间隔 16.6ms→8.4ms（软件光栅下，见 v44 报告） */
+  transform: translateZ(0);
+  contain: paint;
+  will-change: opacity;
+}
+
+/* 现在是正常滚动：段落按文档流排（作品→答疑→页脚），滚动条就是唯一的推进器。
+   只有首屏留在原地 —— 它固定成一层，被视界慢慢吃掉，吃掉之后才让出位置。 */
+.void-stage { position: relative; z-index: 2; }
+html.void-on .scene--hero { position: fixed; inset: 0; z-index: 2; }
+/* 首屏脱出文档流后，main 顶上补一屏空位：作品段正好从首屏底部接上来 */
+html.void-on main { padding-top: 100vh; }
+
+/* 内容段：和子页 .sub-section 用的是同一套节奏 ——
+   段落按内容高度排，上下各留 clamp(72px, 9vh, 116px)。
+   不再「一段撑满一屏」，也不再在屏内居中：100vh + safe center 会让每两段之间
+   空出 280–340px 的纯黑（上半屏死黑、下半屏内容贴着 Dock），
+   滚动起来像一页一页翻 PPT，和子页那种一条文档流排下来完全不是一回事。 */
+.scene {
+  position: relative;
+  z-index: 1;
+  padding: clamp(72px, 9vh, 116px) 0;
+}
+
+/* 首屏仍是满屏一张封面：标题压在洞口上，由 script.js 整块吞进视界 */
+.scene--hero {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--header-h) + 56px) 0 108px;
+}
+
+.scene-body {
+  position: relative;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  /* 版心边距与子页 .container 同一条 clamp：两边的左右边界逐像素对齐 */
+  padding: 0 clamp(20px, 3vw, 40px);
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+/* 开屏时封面自己的「红移遮罩」（v51）：落进视界的那一部分在光子环里熄灭。
+   圆心 / 半径是封面的本地坐标（script.js 先把视口里的洞心逆变换回本地，
+   再写进 --hmx / --hmy / --hrm），所以封面被位移、旋转、潮汐拉伸带着走时，
+   遮罩始终贴在视界上 —— 不是在标题正中咬掉一块，而是越靠洞心越先变暗。
+   --hrm 为 0 时两个停靠点重合，遮罩等于不存在；只在开屏演出期间挂
+   （html.intro-run），自由滚动仍走视界黑盘（.void-eclipse）那一套。 */
+html.intro-run .scene--hero .scene-body {
+  -webkit-mask-image: radial-gradient(circle at var(--hmx, 50%) var(--hmy, 50%),
+    rgba(0, 0, 0, 0) 0 calc(var(--hrm, 0px) * 0.96), #000 calc(var(--hrm, 0px) * 1.24));
+  mask-image: radial-gradient(circle at var(--hmx, 50%) var(--hmy, 50%),
+    rgba(0, 0, 0, 0) 0 calc(var(--hrm, 0px) * 0.96), #000 calc(var(--hrm, 0px) * 1.24));
+}
+.scene-body--narrow { max-width: 880px; }
+/* 页脚与子页同宽（1180）。原来单独拉到 1320，页脚两端的字与上方正文差 60px，
+   在长页上一眼能看出两条边线 */
+.scene-body--wide { max-width: 1180px; }
+
+/* 逐字变形的基本单位：script.js 把正文/标题拆成的一个个字或词。
+   必须 inline-block 才能单独 transform，vertical-align: baseline 保住基线，
+   支点放自己中心 —— 径向拉长才是「从字心往两头长」，而不是从行首甩出去。 */
+.scene-body .gl {
+  display: inline-block;
+  vertical-align: baseline;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+}
+/* 渐变字（.hero-slogan 这类 background-clip:text）拆开后，每个字要自己带一份渐变，
+   否则字色透明、父级的渐变又画不到子块上，整行会直接消失 */
+.scene-body .gl--clip {
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+
+/* ---------- 3. 场景内的版式微调 ---------- */
+.work-kicker {
+  display: flex; align-items: center; gap: 16px;
+  margin: 0 0 clamp(16px, 3vh, 30px);
+  color: rgba(169, 211, 232, 0.78);
+  font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.work-kicker::after {
+  content: ""; flex: 1 1 auto; height: 1px; min-width: 30px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0));
+}
+
+.scene .show-row { margin-bottom: 0; }
+.scene .show-visual { min-height: clamp(300px, 44vh, 440px); }
+.scene .specimen { min-height: clamp(300px, 44vh, 440px); }
+.scene--work .show-info h3 { font-size: clamp(1.7rem, 2.6vw, 2.35rem); }
+.scene--work .show-desc { font-size: 15px; }
+.scene--work .show-index { margin-bottom: 16px; }
+
+/* ============================================================
+   作品索引 · WORKS INDEX
+   ------------------------------------------------------------
+   原来是「一件作品一屏」，作品多了就要被黑洞吞个不停；
+   现在所有作品收在同一屏的索引格里：黑洞只吞一次，
+   数量只影响格子，不再影响过场次数。
+   ============================================================ */
+/* 内容页的区块头比之前大一档：封面 h1 是 4rem，内容页原来只有 34px，
+   一退场就像换了一个站。现在按「一页」的分量给字号，落差才接得上 */
+/* 区块头与子页 .sub-section .section-head 对齐：
+   编号行 / 标题 / 导语之间 18px，标题到内容 44px，h2 用子页同一档字号。
+   原来为了塞进一屏压到 14px 间距、40px 标题，主站和子页并排看差一号 */
+.works-head { margin-bottom: 44px; gap: 18px; }
+.works-head h2 { font-size: clamp(1.85rem, 3.5vw, 2.7rem); }
+/* 导语与子页同一档：15px / 1.75。量宽用 em 而不是 ch ——
+   子页那句短，46ch 够；主站这句 41 个字，46ch（≈410px）会把它断在「项目 / 页」中间。
+   50em（750px）让整句在 1366 以上都走完一行，再窄才换行 */
+.works-head > p:last-child { max-width: 50em; font-size: 15px; line-height: 1.75; }
+/* 编号行末尾的件数：和左边标签同一行，不是另一枚徽章 */
+.works-count {
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 9.5px; letter-spacing: 0.16em; text-transform: none;
+  white-space: nowrap;
+}
+
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 与子页 .feature-grid 同一个 16px 栏距 */
+  gap: 16px;
+}
+
+/* 一张卡 = 一枚「标本」：顶部编号行 + 迷你读数 + 名字 + 一句说明 + 元信息。
+   整卡是一个链接（.wc-hit 铺满），内部的下载入口单独抬一层 */
+.work-card {
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--line); border-radius: var(--r-l);
+  background:
+    radial-gradient(120% 86% at 50% 0%, rgba(109, 159, 186, 0.055), rgba(255, 255, 255, 0.012) 48%, rgba(0, 0, 0, 0) 78%),
+    linear-gradient(180deg, #0b0d11 0%, #08090c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  transition: translate var(--dur-3) var(--ease-glide), border-color var(--dur-2) ease;
+}
+/* 上沿的一道极细高光：器物口沿的受光 */
+.work-card::before {
+  content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  opacity: 0.8; pointer-events: none;
+}
+/* 跟着指针走的一小片冷光：和作品详情页的 .show-visual 同一套，只是弱一档 */
+.work-card::after {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle 260px at var(--mx, 50%) var(--my, 0%), rgba(200, 230, 250, 0.11), transparent 70%);
+  opacity: 0;
+  transition: opacity var(--dur-2) ease;
+}
+@media (hover: hover) {
+  .work-card:hover { translate: 0 -4px; border-color: var(--line-hi); }
+  .work-card:hover::after { opacity: 1; }
+}
+.work-card:focus-within { border-color: var(--line-hi); }
+
+.work-card > * { position: relative; z-index: 1; }
+/* 铺满整卡的链接：卡片哪里都能点，但它是空的，读屏靠 aria-label */
+.wc-hit { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.wc-hit:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.42); outline-offset: -1px; }
+.wc-dl { z-index: 3; }
+
+.wc-head {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.40);
+  white-space: nowrap;
+}
+.wc-no { color: rgba(255, 255, 255, 0.88); }
+.wc-kind { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.wc-state { display: inline-flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, 0.5); }
+.wc-state i {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 3px rgba(169, 211, 232, 0.08);
+}
+
+/* 迷你标本：卡片里的那块「读数」，只给一眼，详情在项目页 */
+.wc-visual {
+  position: relative;
+  margin-top: 18px; padding: 14px 16px 12px;
+  min-height: 144px;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--line-soft); border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0.008));
+  overflow: hidden;
+}
+/* 内容不参与收缩：容器矮了就把容器撑高，绝不能把顶上的搜索行压掉半截 */
+.wc-visual > * { position: relative; z-index: 1; flex: 0 0 auto; }
+
+.mini-search {
+  display: flex; align-items: center; gap: 7px;
+  padding-bottom: 9px; margin-bottom: 7px;
+  border-bottom: 1px solid var(--line-soft);
+  color: rgba(255, 255, 255, 0.62);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.02em;
+  white-space: nowrap; overflow: hidden;
+}
+.mini-search svg { width: 11px; height: 11px; flex: none; stroke: currentColor; }
+.mini-search span { overflow: hidden; text-overflow: ellipsis; }
+.mini-caret { width: 1px; height: 10px; flex: none; background: rgba(255, 255, 255, 0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .mini-caret { animation: mini-caret 1.2s steps(2, jump-none) infinite; }
+}
+@keyframes mini-caret { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
+
+.mini-row {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center; gap: 8px;
+  padding: 5px 0;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.64);
+}
+.mini-row + .mini-row { border-top: 1px solid rgba(255, 255, 255, 0.045); }
+.mini-row b { font-weight: 400; color: rgba(255, 255, 255, 0.30); font-size: 9px; }
+.mini-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-row i {
+  font-style: normal; color: rgba(255, 255, 255, 0.32);
+  font-size: 9px; letter-spacing: 0.08em; white-space: nowrap;
+}
+.mini-copy { padding: 2px 6px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4px; }
+.mini-copy.is-on { color: rgba(255, 255, 255, 0.66); border-color: rgba(255, 255, 255, 0.18); }
+
+.mini-meter { display: flex; align-items: baseline; gap: 8px; margin: 1px 0 10px; }
+.mini-meter b {
+  font-family: var(--mono); font-size: 26px; font-weight: 500;
+  letter-spacing: -0.015em; line-height: 1; color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.mini-meter small {
+  font-family: var(--mono); font-size: 8px; letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.42);
+}
+.mini-bars {
+  display: flex; align-items: flex-end; gap: 3px;
+  height: 50px; padding-bottom: 1px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.mini-bars i {
+  flex: 1 1 0; min-width: 2px;
+  height: calc(var(--h, 40) * 1%);
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.08), rgba(226, 242, 250, 0.30));
+}
+.mini-bars i.is-peak { background: linear-gradient(to top, rgba(226, 242, 250, 0.30), rgba(238, 249, 255, 0.66)); }
+
+.mini-note {
+  margin: auto 0 0; padding-top: 8px;
+  color: rgba(255, 255, 255, 0.28);
+  font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.wc-title {
+  margin: 18px 0 0;
+  font-size: clamp(1.12rem, 1.4vw, 1.32rem); font-weight: 550;
+  letter-spacing: 0.005em; line-height: 1.3;
+}
+.wc-desc {
+  margin: 8px 0 0;
+  color: var(--text-3); font-size: 13.5px; line-height: 1.75;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wc-meta {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: auto; padding-top: 16px;
+  font-size: 10px; letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.40);
+  white-space: nowrap; overflow: hidden;
+}
+.wc-meta span { overflow: hidden; text-overflow: ellipsis; }
+/* 卡内的下载入口：贴着一行小字，不做第二枚按钮 */
+.wc-dl {
+  color: rgba(255, 255, 255, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.20);
+  padding-bottom: 1px;
+  transition: color var(--dur) ease, border-color var(--dur) ease;
+}
+@media (hover: hover) {
+  .wc-dl:hover { color: #fff; border-color: rgba(255, 255, 255, 0.8); }
+}
+.wc-arrow {
+  margin-left: auto; padding-left: 8px;
+  font-size: 12px; letter-spacing: 0; color: rgba(255, 255, 255, 0.5);
+  transition: color var(--dur-2) ease, transform var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) {
+  .work-card:hover .wc-arrow { color: #fff; transform: translate(2px, -1px); }
+}
+
+/* 索引尾：一条发丝收住整块。
+   没有这一行时，三张卡下面直接断在黑里，落地那一眼像「还没加载完」；
+   收一条线、两端各放一个小标，区块就有了下边界 */
+.works-foot {
+  display: flex; align-items: center; gap: 16px;
+  margin-top: clamp(22px, 3vh, 30px);
+  color: rgba(255, 255, 255, 0.32);
+  font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.works-foot i {
+  flex: 1 1 auto; height: 1px; min-width: 40px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02));
+}
+
+/* 900 以下（平板竖屏）：两列，卡片变宽变矮，说明行让位给标题；
+   若是奇数件，最后一件横跨两列，不留半屏空位 */
+@media (max-width: 860px) {
+  .works-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .work-card { padding: 16px 16px 14px; }
+  .work-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .wc-visual { min-height: 92px; margin-top: 12px; padding: 10px 12px 8px; }
+  .wc-title { margin-top: 12px; font-size: 16px; }
+  .wc-desc { display: none; }
+  .wc-plat { display: none; }
+  .wc-meta { padding-top: 12px; font-size: 9.5px; gap: 10px; letter-spacing: 0.1em; }
+  .works-head > p:last-child { font-size: 14px; }
+  .mini-row i { display: none; }
+
+  /* 奇数件时最后一张横跨两列，做成一条「宽卡」：左边文字、右边标本，
+     而不是把一张竖卡拉满整行、留半屏空 */
+  .work-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    display: grid; align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+    grid-template-areas: "head head" "title vis" "desc vis" "meta vis";
+    column-gap: 26px;
+  }
+  .work-card:last-child:nth-child(odd) .wc-head { grid-area: head; }
+  .work-card:last-child:nth-child(odd) .wc-title { grid-area: title; margin-top: 14px; font-size: 17px; }
+  .work-card:last-child:nth-child(odd) .wc-desc {
+    grid-area: desc; display: -webkit-box; margin-top: 8px;
+    font-size: 12.5px; line-height: 1.65; -webkit-line-clamp: 2;
+  }
+  .work-card:last-child:nth-child(odd) .wc-meta { grid-area: meta; align-self: end; margin-top: 0; padding-top: 10px; }
+  .work-card:last-child:nth-child(odd) .wc-visual { grid-area: vis; margin-top: 14px; min-height: 0; align-self: stretch; }
+}
+@media (max-width: 560px) {
+  .works-grid { gap: 10px; }
+  /* 窄屏下宽卡收回竖排：一列里塞两列会把标本挤成一条缝 */
+  .work-card:last-child:nth-child(odd) { display: block; }
+  .work-card:last-child:nth-child(odd) .wc-title { margin-top: 10px; font-size: 14.5px; }
+  .work-card:last-child:nth-child(odd) .wc-desc { margin-top: 6px; -webkit-line-clamp: 2; }
+  .work-card:last-child:nth-child(odd) .wc-visual { margin-top: 10px; min-height: 84px; }
+  .work-card:last-child:nth-child(odd) .wc-meta { padding-top: 10px; }
+  .works-head h2 { font-size: clamp(1.6rem, 7.2vw, 1.9rem); }
+  .works-head > p:last-child { font-size: 13.5px; }
+  .work-card { padding: 13px 13px 12px; }
+  .wc-head { font-size: 8.5px; gap: 7px; letter-spacing: 0.1em; }
+  .wc-kind { display: none; }
+  .wc-visual { min-height: 84px; margin-top: 10px; padding: 9px 10px 8px; }
+  .wc-title { margin-top: 10px; font-size: 14.5px; }
+  .wc-meta { padding-top: 10px; font-size: 9px; gap: 8px; letter-spacing: 0.06em; }
+  .mini-search { font-size: 9.5px; padding-bottom: 6px; margin-bottom: 4px; }
+  .mini-row { font-size: 9px; padding: 3px 0; }
+  .mini-meter b { font-size: 20px; }
+  .mini-note { font-size: 8px; padding-top: 6px; }
+}
+
+/* 小屏 + 矮屏（SE 这类 360×740）：原来整段装不进一屏，索引尾和导语会落在
+   Dock 底下，只能收掉。改成正常滚动后装不下就往下滚，两样都留着 ——
+   子页在同样尺寸下也是完整的 */
+
+/* 视界上缘那道弧会从正文里透出来，把字压得发灰。
+   清单不再给整块底板（会把发丝分隔盖掉），只给文字一层很近的暗影 */
+html.void-on .faq-item { background: transparent; }
+html.void-on .faq-item[open] {
+  background: linear-gradient(90deg, rgba(169, 211, 232, 0.06), rgba(169, 211, 232, 0.014) 44%, transparent 76%);
+}
+html.void-on .faq-item summary,
+html.void-on .faq-item > p { text-shadow: 0 1px 14px rgba(3, 5, 8, 0.85); }
+/* 答疑段头与作品段头用同一套节奏（44 / 18 / 子页同档字号） */
+.scene--faq .section-head { margin-bottom: 44px; gap: 18px; }
+.scene--faq .section-head h2 { font-size: clamp(1.85rem, 3.5vw, 2.7rem); }
+.scene--faq .faq-cta { margin-top: 26px; }
+.scene--faq .faq-item summary { padding-top: 14px; padding-bottom: 14px; font-size: 15.5px; }
+.scene--faq .faq-item > p { font-size: 14px; line-height: 1.8; margin-bottom: 20px; }
+
+/* 页脚顶端留一条发丝：页脚不再撑满一屏之后，没有这条线，
+   答疑的最后一行和页脚三栏之间就是一片纯黑，读不出「这里换了一页」 */
+html.void-on .site-footer { border-top: 1px solid var(--line-soft); padding: 0; }
+.scene--footer .footer-giant { margin-top: 52px; }
+/* 页脚不再是「又一屏」，它就是子页那一块页脚：88 / 132 的上下气口，
+   132 给底部 Dock 让位（子页 work.css 里也是同一个数） */
+html.void-on .scene.scene--footer {
+  min-height: 0;
+  padding-top: clamp(64px, 9.8vh, 88px);
+  padding-bottom: clamp(96px, 14.6vh, 132px);
+}
+.scene--footer .footer-bottom { padding-left: 0; padding-right: 0; margin-top: 0; }
+
+.scene--hero .hero-inner { max-width: 800px; }
+.scene--hero .hero-slogan { font-size: clamp(2.3rem, 5.2vw, 4.12rem); }
+.scene--hero .hero-pill { margin-bottom: clamp(20px, 3.4vh, 28px); }
+
+/* 首屏底部的「坠入」提示 */
+.void-hint {
+  position: absolute;
+  left: 50%; bottom: 92px; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin: 0;
+  transform: translateX(-50%);
+  /* 0.40 在 1440 上只有 6 级灰：提示几乎不存在，等于没做。
+     0.52 刚好在「安静」与「读得到」之间 —— 它是这一屏唯一的指引 */
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
+  white-space: nowrap; pointer-events: none;
+  transition: opacity 0.5s var(--ease-soft);
+}
+/* 首屏离开后提示跟着退场，不要贴到下一页上 */
+.scene.is-away .void-hint { opacity: 0; }
+/* 开屏（进）一开始就收：提示是「还没走的人」看的，
+   滚轮已经落下，这行字再留一秒就变成画面上多余的一层 */
+html.intro-in .void-hint { opacity: 0; }
+.void-hint-line {
+  width: 1px; height: 36px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.34), transparent);
+  transform-origin: top;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .void-hint-line { animation: hint-pull 4.6s var(--ease-soft) infinite; }
+}
+@keyframes hint-pull {
+  0%, 100% { transform: scaleY(0.5); opacity: 0.3; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+/* ---------- 4. 右侧场景导轨 / 底部 Dock（改成按钮） ---------- */
+.void-rail {
+  position: fixed; right: 18px; top: 50%; z-index: 70;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  transform: translateY(-50%);
+  transition: opacity 300ms var(--ease-soft);
+}
+.void-rail button {
+  display: flex; align-items: center; justify-content: flex-end;
+  width: 46px; height: 28px; padding: 0;
+  border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.void-rail span {
+  display: block; width: 13px; height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: width var(--dur-3) var(--ease-glide), background var(--dur-1) ease, box-shadow var(--dur-2) ease;
+}
+.void-rail button.is-active span {
+  width: 30px; background: #fff;
+  box-shadow: 0 0 12px rgba(226, 242, 250, 0.5);
+}
+@media (hover: hover) {
+  .void-rail button:hover span { width: 26px; background: rgba(255, 255, 255, 0.7); }
+}
+
+.dock button {
+  padding: 9px 20px;
+  border: 0; border-radius: 999px; background: none;
+  color: var(--text-3);
+  font-family: inherit; font-size: 13.5px; font-weight: 500;
+  line-height: 1.4; letter-spacing: 0.02em; white-space: nowrap;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-1) ease, background var(--dur-2) ease;
+}
+.dock button:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.55); outline-offset: 2px; }
+.dock button.is-active { background: #f7f8fa; color: #07080a; }
+@media (hover: hover) {
+  .dock button:not(.is-active):hover { color: #fff; background: rgba(255, 255, 255, 0.055); }
+}
+
+/* ---------- 5. 响应式：让一张底片装得下 100vh ---------- */
+/* 1024 这一档版心已经占到 968，右侧只剩 28px：导轨那 46px 的点击区会压到
+   卡片的右边框上（刻度线正好骑在发丝线上）。窄到放不下就退场，
+   底部 Dock 还在，跳转不丢 */
+@media (max-width: 1080px) {
+  .void-rail { display: none; }
+}
+
+@media (max-height: 800px) {
+  /* 「往下滚」这颗提示原来在 800 及以下直接隐藏 —— 而 1280×800、
+     1440×900 的笔电浏览器正好落在这条线上，最该看到指引的人反而没有。
+     改成压缩：线短一截、整体上提，避开 Dock 但保留指引 */
+  .void-hint { bottom: 86px; gap: 8px; }
+  .void-hint-line { height: 24px; }
+}
+@media (max-height: 680px) {
+  .void-hint { display: none; }
+}
+
+@media (max-width: 1024px) {
+  .scene .show-row { padding: 0; }
+  .scene .show-visual { min-height: 0; }
+  .scene .specimen { min-height: 0; }
+}
+
+@media (max-width: 900px) {
+  .void-rail { display: none; }
+
+  /* 只有首屏需要「页眉下留白」—— 内容段的节奏交给 .scene 的 clamp */
+  .scene--hero { padding: calc(var(--header-h) + 28px) 0 96px; }
+
+  .scene .show-row { grid-template-columns: 1fr; gap: 20px; }
+  .scene .show-visual { order: 2; }
+  .scene .show-info { order: 1; }
+  .scene .specimen { min-height: 226px; padding: 18px 18px 16px; }
+  .scene .specimen-wm { font-size: 118px; bottom: -42px; }
+  .scene .result-row:nth-child(n + 4) { display: none; }
+  .scene .specimen-note { display: none; }
+  .scene .meter { margin-top: 14px; }
+  .scene .meter-value { font-size: 2.05rem; margin-bottom: 12px; }
+  .scene .meter-bars { height: 52px; }
+  .scene .specimen-meta { padding-top: 12px; gap: 10px 12px; }
+  .scene .paste-lines { margin: 14px 0 0; gap: 6px; }
+  .scene .search-box { margin: 16px 0 12px; padding: 11px 13px; }
+  .scene .show-desc { font-size: 14px; margin-bottom: 18px; }
+  .scene .show-meta { margin-bottom: 18px; }
+  .work-kicker { font-size: 9px; letter-spacing: 0.2em; }
+
+  .scene--faq .faq-item:nth-child(5) { grid-column: auto; }
+}
+
+/* 平板竖屏：高度是够的，别再把后两条结果和脚注砍掉。
+   768×1024 这类尺寸上完整标本正好把版面填满，露出一半反而显得心虚 */
+@media (min-width: 641px) and (max-width: 900px) and (min-height: 900px) {
+  .scene .specimen { min-height: 360px; padding: 24px 24px 20px; }
+  .scene .result-row:nth-child(n + 4) { display: flex; }
+  .scene .specimen-note { display: block; }
+  .scene .specimen-wm { font-size: 156px; bottom: -36px; }
+  .scene .search-box { margin: 18px 0 14px; }
+  .scene .work-kicker { font-size: 10px; }
+}
+
+/* 手机竖屏装不下「标本 + 文案」时，让文案站住，标本让位 */
+@media (max-width: 900px) and (max-height: 740px) {
+  .scene .show-visual { display: none; }
+  .scene .show-meta { display: none; }
+}
+
+@media (max-width: 640px) {
+  :root { --header-h: 56px; }
+  /* 竖屏贴图：收小并推到上半屏，标题落回下半纯黑深空，不压光子环 */
+  .void-backdrop,
+  .void-eclipse {
+    /* 竖屏把洞再收小、推到顶上：原来 225% / 4% 时视界压到 0.17 屏高，
+       作品页的第一个标签正好骑在光子环上。收到 210% 并顶到 0，
+       环的下缘落到约 0.26 屏，正文从环下方开始，互不打架 */
+    background-size: 210% auto;
+    background-position: 50% 0%;
+  }
+  /* 贴图按宽度铺，竖屏下只到约 0.55 屏高，底边会留下一条直缝。
+     把图本身在 44%–58% 之间淡进黑底，星野继续往下走，没有「一条线」 */
+  .void-backdrop {
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 58%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 58%);
+  }
+  /* 内容段与子页 .sub-section 的 64px 一致；首屏保持原来的上下留白 */
+  .scene { padding: 64px 0; }
+  .scene--hero { padding: calc(var(--header-h) + 16px) 0 88px; }
+
+  .scene--hero .hero-slogan { font-size: clamp(1.95rem, 8.6vw, 2.6rem); }
+  .scene--hero .hero-desc { font-size: 14px; margin-bottom: 24px; }
+
+  /* 两段头部在窄屏收同一档，别一个 44 一个 36 */
+  .works-head { margin-bottom: 36px; }
+  .scene--faq .section-head { margin-bottom: 36px; gap: 16px; }
+  .scene--faq .section-head h2 { font-size: clamp(1.6rem, 7.2vw, 1.9rem); }
+  .scene--faq .faq-item { padding: 0; }
+  .scene--faq .faq-item summary { padding: 12px 0 12px 26px; font-size: 14px; }
+  .scene--faq .faq-item summary::before { font-size: 9px; }
+  .scene--faq .faq-item > p { margin: 0 0 14px 26px; font-size: 13.5px; line-height: 1.7; }
+  .scene--faq .faq-cta { margin-top: 18px; }
+  .scene--faq .faq-cta .btn { padding: 10px 18px; font-size: 13px; }
+
+  .scene--footer .footer-cols { grid-template-columns: 1fr 1fr; gap: 26px 20px; }
+  .scene--footer .footer-brand { grid-column: 1 / -1; }
+  .scene--footer .footer-giant { margin-top: 30px; height: 56px; }
+  .scene--footer .footer-bottom { justify-content: center; text-align: center; gap: 10px; }
+
+  .dock button { padding: 9px 16px; font-size: 13px; }
+  .void-hint { bottom: 82px; }
+}
+
+@media (max-width: 360px) {
+  .dock button { padding: 8px 13px; }
+  .scene .show-meta { display: none; }
+}
+
+/* ============================================================
+   交互层 · INTERACTION
+   只补「手感」——悬停、按压、切换、指示器。不改版式几何，
+   也不碰每帧被吸入逻辑占用的 transform（这里全用 translate/opacity）。
+   ============================================================ */
+
+/* ---------- 1. Dock：滑块式高亮 ---------- */
+/* 高亮原本是一块「忽然跳位置」的底色。现在它是独立的一枚白胶囊，
+   位置由 script.js 量出来写进 --pill-*，切换时平滑推过去 ——
+   移动本身就把「你从哪一屏到了哪一屏」讲清楚了 */
+.dock { --pill-x: 5px; --pill-y: 5px; --pill-w: 60px; --pill-h: 34px; }
+.dock::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; z-index: 0;
+  width: var(--pill-w); height: var(--pill-h);
+  transform: translate3d(var(--pill-x), var(--pill-y), 0);
+  border-radius: 999px;
+  background: #f7f8fa;
+  box-shadow: 0 8px 22px -14px rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-1) ease;
+}
+.dock.has-pill::before { opacity: 1; }
+.dock.pill-anim::before {
+  transition:
+    transform 0.52s var(--ease-glide),
+    width 0.52s var(--ease-glide),
+    height 0.34s var(--ease-out),
+    opacity var(--dur-2) ease;
+}
+.dock button { position: relative; z-index: 1; background: none; }
+.dock button.is-active { background: none; color: #07080a; }
+@media (hover: hover) {
+  .dock button.is-active:hover { background: none; }
+  .dock button:not(.is-active):hover { background: rgba(255, 255, 255, 0.05); }
+}
+.dock button:active { transform: scale(0.965); }
+
+/* ---------- 2. 右侧场景导轨：刻度 + 名字 ---------- */
+/* 一列 1px 的刻度在 4K 上既点不中也读不出含义。加宽点击区，
+   悬停时从左侧推出一枚小标签，名字取场景的 data-name */
+.void-rail button { position: relative; width: 64px; height: 30px; }
+.void-rail span { width: 14px; }
+.void-rail button::after {
+  content: attr(data-tip);
+  position: absolute; right: 100%; top: 50%;
+  padding: 4px 9px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 6px;
+  background: rgba(10, 12, 16, 0.88);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.82);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transform: translate(6px, -50%);
+  transition: opacity 0.2s ease, transform 0.34s var(--ease-out);
+}
+@media (hover: hover) {
+  .void-rail button:hover::after { opacity: 1; transform: translate(0, -50%); }
+}
+.void-rail button:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+.void-rail button:focus-visible { outline: none; }
+.void-rail button:focus-visible span { background: #fff; }
+
+/* ---------- 3. 标本面板：跟着指针走的冷光 ---------- */
+/* 顶光（::after）原来只在悬停时整块亮一下，读起来是「开关」。
+   叠一层跟着光标的柔光之后，面板像一块被手电扫过的玻璃 ——
+   只写 --mx / --my，不参与 transform */
+.show-visual::after {
+  background:
+    radial-gradient(ellipse 88% 56% at 50% -12%, rgba(169, 211, 232, 0.09), transparent 64%),
+    radial-gradient(circle 260px at var(--mx, 50%) var(--my, 0%), rgba(200, 230, 250, 0.13), transparent 72%);
+}
+
+/* ---------- 4. 按钮：按压与流光 ---------- */
+.btn { will-change: transform; }
+.btn:active { transform: translateY(0) scale(0.982); }
+.btn-primary { position: relative; overflow: hidden; }
+/* 白底上的白色高光看不见，所以主按钮给一道极淡的冷色扫光 —— 只擦一下 */
+.btn-primary::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(104deg, transparent 36%, rgba(140, 186, 210, 0.30) 49%, transparent 62%);
+  transform: translateX(-150%);
+  pointer-events: none;
+}
+.btn-ghost { position: relative; overflow: hidden; }
+.btn-ghost::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(102deg, transparent 32%, rgba(255, 255, 255, 0.10) 48%, transparent 64%);
+  transform: translateX(-140%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn-primary::after { transition: transform 0.9s var(--ease-glide); }
+  .btn-ghost::after { transition: transform 0.85s var(--ease-glide); }
+  @media (hover: hover) {
+    .btn-primary:hover::after { transform: translateX(150%); }
+    .btn-ghost:hover::after { transform: translateX(140%); }
+  }
+}
+.btn-hero .hero-arrow { transition: transform 0.42s var(--ease-out); }
+
+/* ---------- 5. 标题与页脚链接：下划线扫入 ---------- */
+.show-info h3 a,
+.footer-col a {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition: color var(--dur) ease, text-decoration-color 0.42s var(--ease-out);
+}
+@media (hover: hover) {
+  .show-info h3 a:hover,
+  .footer-col a:hover { text-decoration-color: rgba(255, 255, 255, 0.30); }
+}
+
+/* ---------- 6. FAQ：展开态的一层冷光 ---------- */
+.faq-item { position: relative; }
+/* 冷光渐变在基础层定义，这里只保留定位与悬停细节 */
+
+/* ---------- 7. 首屏「坠入」提示：一颗往下走的光点 ---------- */
+.void-hint-line { position: relative; }
+.void-hint-line::after {
+  content: "";
+  position: absolute; left: 50%; top: 0;
+  width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%;
+  background: rgba(214, 236, 252, 0.95);
+  box-shadow: 0 0 10px rgba(169, 211, 232, 0.8);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .void-hint-line::after { animation: hint-drop 4.6s var(--ease-soft) infinite; }
+}
+@keyframes hint-drop {
+  0% { transform: translateY(0); opacity: 0; }
+  14% { opacity: 1; }
+  64% { opacity: 0.85; }
+  82% { transform: translateY(30px); opacity: 0; }
+  100% { transform: translateY(30px); opacity: 0; }
+}
+
+/* ---------- 8. 动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .dock.pill-anim::before { transition: none; }
+  .void-hint-line::after { animation: none; }
+  .btn-primary::after, .btn-ghost::after { display: none; }
+  /* 这一档没有罩层（见 v45），黑洞是留在正文后面的一张底图。
+     补上的那圈实光在封面里是「锐」，在这里就成了一条横穿正文的亮线 ——
+     收掉它，退回原来那张柔光的底 */
+  .void-core::before { display: none; }
+  /* 雾流是纯动效：关掉动效的用户看到的是一张安静的底图 */
+  .void-mist { display: none; }
+}
+
+/* ---------- 9. 落位：停稳时的一下压实 ---------- */
+/* 被吸进来之后直接静止，观感是「画面被摆好了」。停稳的瞬间给一个
+   不到 1% 的极轻过冲再收住，内容才像有重量地落进这一屏。
+   幅度必须小：1.6% 在整屏文字上已经能被看出来，反而像抖了一下。
+   用独立的 scale 属性，不占 transform —— 那是逐帧吸入写的那一份 */
+@media (prefers-reduced-motion: no-preference) {
+  .scene.is-settled .scene-body { animation: none; }
+}
+@keyframes scene-settle {
+  0% { scale: 1.0035; }
+  58% { scale: 0.9998; }
+  100% { scale: 1; }
+}
+
+/* ---------- 9·五、作品页从视界里被揭出来（v51 / v52 / v53） ----------
+   镜头坠进去之后全黑，黑退掉的同时正文轻轻落上来 —— 像是从视界里面
+   浮出来的，而不是一张页面从下面滚上来。
+   v52：不再给正文做 opacity 0→1。旧版黑在退、正文也在淡入，两层 fade
+   叠在一起，读起来是「页面淡进来」；现在只让黑负责揭出，正文保持不透明，
+   只留一段落位 —— 黑退到一半时，字已经在原位等着了。
+   v53：900ms → 560ms。1.5s 的开屏里，正文如果还飘到 1.75s，
+   整趟的尾巴就拖在「已经看见页面、字还在动」上。 */
+@keyframes work-arrive {
+  0% { translate: 0 26px; }
+  100% { translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene--work .scene-body.is-arriving { animation: work-arrive 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+}
+
+/* ---------- 10. 标本里的读数：一点极慢的呼吸 ---------- */
+/* 电平柱是「正在测量的仪表」，全静止就像一张贴图。
+   只让几根峰值柱以 6 秒的周期各自轻轻起伏，幅度 6% ——
+   用独立的 scale 属性，不抢逐帧变形写的那一份 transform */
+.meter-bars i { transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .meter-bars i.is-peak { animation: peak-breathe 6s var(--ease-soft) infinite; }
+  .meter-bars i.is-peak:nth-child(6) { animation-delay: -1.4s; }
+  .meter-bars i.is-peak:nth-child(15) { animation-delay: -3.2s; }
+  .meter-bars i.is-peak:nth-child(24) { animation-delay: -4.6s; }
+}
+@keyframes peak-breathe {
+  0%, 100% { scale: 1 1; }
+  50% { scale: 1 1.075; }
+}
+
+/* ---------- 11. 竖屏：顶部小标不再横穿视界 ---------- */
+/* 手机上场景是贴底排的，第一个标签几乎顶到光子环上。那条 1px 的尾巴
+   会直接划过环的亮边 —— 收掉细线、把标签本身提亮一点，
+   信息还在，视线不再被一条横线拽走 */
+@media (max-width: 640px) {
+  .work-kicker::after,
+  .section-head .terminal-label::after {
+    display: none;
+  }
+  .work-kicker,
+  .section-head .terminal-label {
+    color: rgba(178, 216, 236, 0.82);
+  }
+}
+
+/* ---------- 12. 顶部小标在亮底上的可读性 ---------- */
+/* 吸积盘那一条亮带正好横过 1024×768 这类短屏的首个标签。
+   加一层很近的暗影而不是给别人加底板 —— 暗底上完全看不见，
+   亮底上把字从带子里「拎」出来 */
+.work-kicker,
+.section-head .terminal-label {
+  text-shadow: 0 0 16px rgba(3, 5, 8, 0.9), 0 1px 2px rgba(3, 5, 8, 0.75);
 }

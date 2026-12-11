@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Phonic Void 音域虚空 —— Henan Mixing God 的声效工具工作台：桌面软件与在线工具，全部本地处理，不上传文件。">
   <meta name="author" content="Henan Mixing God">
-  <meta name="theme-color" content="#08090f">
+  <meta name="theme-color" content="#050507">
   <title>Phonic Void 音域虚空 · 声效工具工作台</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%238b5cf6'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3EPV%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23050505'/%3E%3Crect x='1' y='1' width='98' height='98' rx='23' fill='none' stroke='rgba(255,255,255,0.22)' stroke-width='2'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3EPV%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 </head>
@@ -16,168 +16,261 @@
     <div class="container header-inner">
       <a class="brand" href="#top">
         <span class="brand-mark">PV</span>
-        <span class="brand-text"><b>Phonic Void</b><small>// 音域虚空</small></span>
+        <span class="brand-text"><b>Phonic Void</b><small>音域虚空</small></span>
       </a>
-
-      <nav class="main-nav" aria-label="主导航">
-        <a class="nav-link nav-home active" href="#top" aria-current="page">HOME</a>
-
-        <div class="nav-group">
-          <a class="nav-link nav-works" href="#software" aria-haspopup="true" aria-controls="menu-works">WORKS</a>
-          <div class="nav-menu" id="menu-works">
-            <a href="#work-sound-lyzer"><b>01</b><span>SOUND-LYZER<small>桌面软件 · 网页版</small></span></a>
-            <a href="#work-paste-organizer"><b>02</b><span>复制粘贴整理器<small>网页版 · 安卓 App</small></span></a>
-          </div>
-        </div>
-      </nav>
+      <div class="header-actions">
+        <button class="sound-toggle" type="button" data-bgm-toggle aria-pressed="false" aria-label="开启环境音" title="背景音乐">
+          <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="sound-label">AMBIENT</span>
+        </button>
+        <a class="header-github" href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <!-- 首屏 -->
-    <section class="hero" id="home">
-      <div class="hero-grid-bg" aria-hidden="true"></div>
-      <div class="orb orb-one" aria-hidden="true"></div>
-      <div class="orb orb-two" aria-hidden="true"></div>
-
-      <div class="container hero-inner">
-        <div class="hero-copy">
-          <p class="terminal-label"><span class="live-dot"></span>SYSTEM ONLINE · PHONIC VOID 2026</p>
-          <h1 class="hero-slogan">游于音域虚空，<br><span class="line2"><span class="gradient-text">尽揽声效之器</span><span class="cursor">_</span></span></h1>
-          <p class="hero-desc">Henan Mixing God 的声效工具工作台。<br>桌面软件与网页工具，全部本地处理，不上传文件。</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-hero" href="#software">看看作品 <span class="hero-arrow">→</span></a>
-          </div>
-          <div class="hero-facts">
-            <div><strong>02</strong><span>款作品</span></div>
-            <div><strong>100%</strong><span>本地处理</span></div>
-            <div><strong>¥0</strong><span>免费使用</span></div>
-          </div>
-        </div>
-
-        <div class="hero-visual" aria-hidden="true">
-          <div class="glass-card">
-            <div class="glass-top">
-              <span class="avatar-hex">PV</span>
-              <div class="glass-id"><b>Henan Mixing God</b><span>sound designer / tool maker</span></div>
-              <span class="online">● ONLINE</span>
-            </div>
-            <div class="waveform">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-            <div class="glass-tags"><span class="pill pill-mono">TOOLS</span><span class="pill pill-mono">AUDIO</span><span class="pill pill-mono">AUTOMATION</span></div>
-          </div>
-        </div>
-      </div>
-
-      <a class="scroll-cue" href="#software" aria-label="向下滚动，查看项目">
-        <span class="cue-label">向下滚动 · 看看我做了什么</span>
-        <span class="cue-mouse"><span class="cue-dot"></span></span>
-      </a>
-    </section>
-
-    <!-- 作品：桌面软件 + 在线工具，统一入口，按能力筛选 -->
-    <section class="works section" id="software">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-head-copy">
-            <p class="terminal-label">01 / WORKS</p>
-            <h2>我的作品<span class="accent-dot">.</span></h2>
-            <p>桌面软件和即开即用的网页工具都在这里。点筛选，只看你需要的那一类。</p>
-          </div>
-          <div class="work-filters" role="group" aria-label="作品筛选">
-            <button class="filter-chip is-active" type="button" data-filter="all" aria-pressed="true">全部</button>
-            <button class="filter-chip" type="button" data-filter="app" aria-pressed="false">桌面软件</button>
-            <button class="filter-chip" id="tools" type="button" data-filter="web" aria-pressed="false">在线工具</button>
-          </div>
-        </div>
-
-        <div class="works-grid">
-          <!-- 桌面 + 网页双入口：只显示真实存在的按钮，标题/预览图仍指向官网 -->
-          <article class="work-card theme-violet reveal" id="work-sound-lyzer" data-kind="app web" data-repo="SadHenanese/SOUND-LYZER" data-asset-url="https://github.com/SadHenanese/SOUND-LYZER/releases/download/v1.0.0/SOUND-LYZER-v1.0.0-win64.zip" data-asset-size="135 MB" data-asset-platform="win">
-            <a class="work-preview" href="works/sound-lyzer/index.html" aria-label="进入 SOUND-LYZER 官网">
-              <div class="preview-grid"></div>
-              <div class="preview-window">
-                <div class="pw-bar"><i></i><i></i><i></i><span>SOUND-LYZER / analysis</span></div>
-                <div class="pw-body">
-                  <span class="pw-label">INTEGRATED LOUDNESS</span>
-                  <b class="pw-value">-14.0 <small>LUFS</small></b>
-                  <div class="wave-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                </div>
-              </div>
-              <span class="preview-badge"><i></i>RELEASED</span>
-              <span class="preview-cta" aria-hidden="true"><span>访问官网 ↗</span></span>
-            </a>
-            <div class="work-body">
-              <div class="work-title-row">
-                <span class="work-index">01</span>
-                <span class="work-icon">S</span>
-                <div><h3><a href="works/sound-lyzer/index.html">SOUND-LYZER</a></h3><span class="work-kind">AUDIO TOOL · LOUDNESS</span></div>
-                <span class="work-form">DESKTOP + WEB</span>
-              </div>
-              <p class="work-desc">本地批量响度测量工具。拖入音视频，按 EBU R128 测 LUFS / LRA / dBTP，导出 CSV 报告，文件不上传服务器。</p>
-              <div class="work-tags"><span class="pill">免安装</span><span class="pill">批量处理</span><span class="pill">CSV 导出</span></div>
-              <div class="work-meta">
-                <span>VERSION <b class="soft-version">v1.0.0</b></span>
-                <span>SIZE <b class="soft-status">135 MB</b></span>
-              </div>
-              <div class="work-actions">
-                <a class="entry entry-download soft-download" href="https://github.com/SadHenanese/SOUND-LYZER/releases" target="_blank" rel="noopener noreferrer" data-release-link>下载最新版 →</a>
-                <a class="entry entry-web" href="tools/sound-lyzer/index.html">网页版 ↗</a>
-              </div>
-            </div>
-          </article>
-
-          <!-- 网页 + 安卓 App 双入口 -->
-          <article class="work-card theme-green reveal" id="work-paste-organizer" data-kind="web">
-            <a class="work-preview" href="tools/paste-organizer/index.html" aria-label="打开复制粘贴整理器">
-              <div class="preview-grid"></div>
-              <div class="preview-window">
-                <div class="pw-bar"><i></i><i></i><i></i><span>paste / organizer</span></div>
-                <div class="pw-body">
-                  <span class="pw-label">PASTE TEXT · SPLIT</span>
-                  <b class="pw-value">12 <small>条已整理</small></b>
-                  <div class="wave-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                </div>
-              </div>
-              <span class="preview-badge"><i></i>ONLINE</span>
-              <span class="preview-cta" aria-hidden="true"><span>打开工具 ↗</span></span>
-            </a>
-            <div class="work-body">
-              <div class="work-title-row">
-                <span class="work-index">02</span>
-                <span class="work-icon">P</span>
-                <div><h3><a href="tools/paste-organizer/index.html">复制粘贴整理器</a></h3><span class="work-kind">WEB TOOL · TEXT</span></div>
-                <span class="work-form">WEB + APK</span>
-              </div>
-              <p class="work-desc">粘贴一段文字，自动拆成一条条，点一下就复制。还支持链接与评论配对、标记出错条目。</p>
-              <div class="work-tags"><span class="pill">网页即用</span><span class="pill">可装 App</span><span class="pill">本地处理</span></div>
-              <div class="work-meta">
-                <span>VERSION <b>1.1.1</b></span>
-                <span>SIZE <b>29 KB</b></span>
-              </div>
-              <div class="work-actions">
-                <a class="entry entry-download" href="downloads/paste-organizer-1.1.1.apk" download="复制粘贴整理器-1.1.1.apk">下载 APK →</a>
-                <a class="entry entry-web" href="tools/paste-organizer/index.html">网页版 ↗</a>
-              </div>
-            </div>
-          </article>
-
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <span class="footer-copy"><span class="mono">PV.</span> &copy; <span id="year">2026</span> Henan Mixing God<span class="footer-slogan"><span class="footer-sep"> — </span>游于音域虚空，尽揽声效之器。</span></span>
-      <a class="footer-top" href="#top">BACK TO TOP ↑</a>
+  <!-- 固定黑洞背景：全站唯一锚点，贴图垫底 + 视差 / 吞咽轻动效 -->
+  <div class="void-hole" aria-hidden="true">
+    <div class="void-backdrop"></div>
+    <!-- 盘面流场画布：WebGL 在采样时平流贴图 UV —— 贴图本身在动，
+         不是往照片上贴会动的贴纸。静态 webp 垫底作降级；
+         WebGL 不可用 / 贴图上传失败时画布保持透明，退回 v49 的雾流方案 -->
+    <canvas class="void-backdrop void-gl" aria-hidden="true"></canvas>
+    <div class="void-mist" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="void-core">
+      <span class="void-rim"></span>
+      <span class="void-shock"></span>
     </div>
-  </footer>
+  </div>
 
-  <script src="script.js"></script>
+  <!-- 罩层：首屏让整张底片露出来，滚过标题后压到近黑 —— 像已经进到视界里面。
+       进度由 script.js 写进 --veil（和子页同一套） -->
+  <div class="void-veil" aria-hidden="true"></div>
+  <!-- 吐出时的一记爆闪：只跟回滚演出走，平时完全透明 -->
+  <div class="void-flare" aria-hidden="true"></div>
+  <!-- 镜头推进时压下来的隧道：只压画面边缘，中心始终是透的（速度感不靠加亮度） -->
+  <div class="void-rush" aria-hidden="true"></div>
+
+  <!-- 场景栈：每张底片都是满屏一张，由 script.js 推进视界 -->
+  <div class="void-stage">
+    <main>
+      <!-- 00 首屏 -->
+      <section class="scene scene--hero" id="home" data-name="首页">
+        <div class="scene-body scene-body--narrow">
+          <div class="hero-inner">
+            <p class="hero-pill"><span class="live-dot"></span>PHONIC VOID · 音域虚空</p>
+            <h1 class="hero-slogan">游于音域虚空，<br><span class="hero-slogan-2">尽揽声效之器</span></h1>
+            <p class="hero-desc">Henan Mixing God 的声效工具工作台。<br class="br-wide"><br class="br-narrow">桌面软件与网页工具，全部本地处理，不上传文件。</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-hero" href="#software">看看作品 <span class="hero-arrow">→</span></a>
+              <a class="btn btn-ghost btn-hero-ghost" href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+            </div>
+            <p class="hero-trust mono">全部本地处理<i></i>文件不上传<i></i>免费使用</p>
+          </div>
+        </div>
+        <p class="void-hint mono"><span class="void-hint-line" aria-hidden="true"></span>滚动 · 坠入虚空</p>
+      </section>
+
+      <!-- 01 作品：一张索引，所有作品都在这一屏里 -->
+      <section class="scene scene--work" id="software" data-name="作品">
+        <div class="scene-body">
+          <div class="section-head works-head">
+            <p class="terminal-label">01 / WORKS<span class="works-count mono">· 03 件</span></p>
+            <h2>作品，收在一处</h2>
+            <p>桌面软件与网页工具，全部本地处理。点开任一卡片进入项目页，安装包与说明都在那一页。</p>
+          </div>
+
+          <div class="works-grid">
+            <!-- 作品卡 01：Find BGM Index -->
+            <article class="work-card">
+              <a class="wc-hit" href="works/find-bgm-index/index.html" aria-label="进入 Find BGM Index 项目页"></a>
+              <div class="wc-head mono">
+                <span class="wc-no">01</span>
+                <span class="wc-kind">DESKTOP APP</span>
+                <span class="wc-state"><i></i>打包测试中</span>
+              </div>
+              <div class="wc-visual" aria-hidden="true">
+                <div class="mini-search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M16.2 16.2 21 21"></path></svg>
+                  <span>lofi beats</span>
+                  <span class="mini-caret"></span>
+                </div>
+                <div class="mini-row"><b>01</b><span>Midnight Tape</span><i>LOFI</i></div>
+                <div class="mini-row"><b>02</b><span>Slow City</span><i>AMBIENT</i></div>
+                <p class="mini-note">多源聚合 · 本地运行</p>
+              </div>
+              <h3 class="wc-title">Find BGM Index</h3>
+              <p class="wc-desc">跨平台音乐聚合搜索桌面工具。一次输入，聚合多个来源的结果。</p>
+              <div class="wc-meta mono">
+                <span>V1.0.0</span><span class="wc-plat">CROSS PLATFORM</span><span class="wc-arrow" aria-hidden="true">↗</span>
+              </div>
+            </article>
+
+            <!-- 作品卡 02：SOUND-LYZER -->
+            <article class="work-card">
+              <a class="wc-hit" href="works/sound-lyzer/index.html" aria-label="进入 SOUND-LYZER 项目页"></a>
+              <div class="wc-head mono">
+                <span class="wc-no">02</span>
+                <span class="wc-kind">DESKTOP + WEB</span>
+                <span class="wc-state"><i></i>已发布</span>
+              </div>
+              <div class="wc-visual" aria-hidden="true">
+                <div class="mini-meter">
+                  <b>-14.0</b><small>LUFS</small>
+                </div>
+                <div class="mini-bars">
+                  <i style="--h:62"></i><i style="--h:84"></i><i style="--h:52"></i><i style="--h:96"></i>
+                  <i style="--h:68"></i><i style="--h:88" class="is-peak"></i><i style="--h:58"></i><i style="--h:78"></i>
+                  <i style="--h:46"></i><i style="--h:70"></i><i style="--h:92"></i><i style="--h:60"></i>
+                  <i style="--h:80"></i><i style="--h:64"></i>
+                </div>
+                <p class="mini-note">R128 · LRA · dBTP</p>
+              </div>
+              <h3 class="wc-title">SOUND-LYZER</h3>
+              <p class="wc-desc">本地批量响度测量。拖入音视频，按 EBU R128 出读数，导出 CSV。</p>
+              <div class="wc-meta mono">
+                <span>V1.0.0</span><span class="wc-plat">WIN64</span>
+                <a class="wc-dl" href="https://github.com/SadHenanese/SOUND-LYZER/releases/download/v1.0.0/SOUND-LYZER-v1.0.0-win64.zip" aria-label="下载 SOUND-LYZER v1.0.0 win64 安装包">135 MB ↓</a>
+                <span class="wc-arrow" aria-hidden="true">↗</span>
+              </div>
+            </article>
+
+            <!-- 作品卡 03：复制粘贴整理器 -->
+            <article class="work-card">
+              <a class="wc-hit" href="tools/paste-organizer/index.html" aria-label="打开复制粘贴整理器"></a>
+              <div class="wc-head mono">
+                <span class="wc-no">03</span>
+                <span class="wc-kind">WEB + APK</span>
+                <span class="wc-state"><i></i>在线可用</span>
+              </div>
+              <div class="wc-visual" aria-hidden="true">
+                <div class="mini-row"><b>01</b><span>把这段文字拆成一条条</span><i class="mini-copy is-on">复制</i></div>
+                <div class="mini-row"><b>02</b><span>链接与评论自动配对</span><i class="mini-copy">复制</i></div>
+                <p class="mini-note">粘贴 → 拆分 → 点按复制</p>
+              </div>
+              <h3 class="wc-title">复制粘贴整理器</h3>
+              <p class="wc-desc">粘贴一段文字，自动拆成一条条，点一下就复制；支持链接与评论配对。</p>
+              <div class="wc-meta mono">
+                <span>1.1.1</span><span class="wc-plat">WEB · ANDROID</span>
+                <a class="wc-dl" href="downloads/paste-organizer-1.1.1.apk" download="复制粘贴整理器-1.1.1.apk" aria-label="下载复制粘贴整理器 APK">APK ↓</a>
+                <span class="wc-arrow" aria-hidden="true">↗</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="works-foot mono" aria-hidden="true">
+            <span>INDEX 01–03</span>
+            <i></i>
+            <span>全部本地处理 · 不上传文件</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 答疑 -->
+      <section class="scene scene--faq" id="faq" data-name="答疑">
+        <div class="scene-body">
+          <div class="section-head">
+            <p class="terminal-label">02 / FAQ</p>
+            <h2>常见问题</h2>
+            <p>关于数据安全、安装方式和费用的快速解答。</p>
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>文件真的不会被上传吗？<span class="faq-sign" aria-hidden="true"></span></summary>
+              <p>是的。SOUND-LYZER 在你的电脑上用内置的 ffmpeg 本地完成测量；复制粘贴整理器的全部逻辑都跑在浏览器里。两款工具都没有后端服务器，唯一的网络请求是启动时检查 GitHub 上的新版本。</p>
+            </details>
+            <details class="faq-item">
+              <summary>工具收费吗？<span class="faq-sign" aria-hidden="true"></span></summary>
+              <p>全部免费。桌面软件在 GitHub 开源，网页工具打开即用，没有任何功能锁或使用限制。</p>
+            </details>
+            <details class="faq-item">
+              <summary>SOUND-LYZER 怎么安装？<span class="faq-sign" aria-hidden="true"></span></summary>
+              <p>下载 win64 压缩包，解压后双击 SOUND-LYZER.exe 即可。免安装版内置 Python 运行时与 ffmpeg / ffprobe，不需要额外配置环境。</p>
+            </details>
+            <details class="faq-item">
+              <summary>Find BGM Index 什么时候可用？<span class="faq-sign" aria-hidden="true"></span></summary>
+              <p>正在打包测试中。安装包准备好后，会第一时间在官网和 Find BGM Index 项目页提供下载。</p>
+            </details>
+            <details class="faq-item">
+              <summary>发现问题或想提需求？<span class="faq-sign" aria-hidden="true"></span></summary>
+              <p>欢迎到 GitHub 提 Issue，描述遇到的情况即可。复制粘贴整理器里也可以直接标记出错的条目，方便定位问题。</p>
+            </details>
+          </div>
+
+          <div class="faq-cta">
+            <a class="btn btn-ghost" href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GitHub 提 Issue 反馈 ↗</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 05 页脚：视界另一侧 -->
+    <footer class="scene scene--footer site-footer" id="about" data-name="关于">
+      <div class="scene-body scene-body--wide">
+        <div class="footer-cols">
+          <div class="footer-brand">
+            <a class="brand" href="#top">
+              <span class="brand-mark">PV</span>
+              <span class="brand-text"><b>Phonic Void</b><small>音域虚空</small></span>
+            </a>
+            <p class="footer-slogan">游于音域虚空，尽揽声效之器。</p>
+          </div>
+          <nav class="footer-col" aria-label="作品链接">
+            <p class="footer-col-title">作品</p>
+            <a href="works/find-bgm-index/index.html">Find BGM Index</a>
+            <a href="works/sound-lyzer/index.html">SOUND-LYZER</a>
+            <a href="tools/paste-organizer/index.html">复制粘贴整理器</a>
+          </nav>
+          <nav class="footer-col" aria-label="资源链接">
+            <p class="footer-col-title">资源</p>
+            <a href="https://github.com/SadHenanese" target="_blank" rel="noopener noreferrer">GitHub 主页</a>
+            <a href="https://github.com/SadHenanese/SOUND-LYZER/releases" target="_blank" rel="noopener noreferrer">SOUND-LYZER 下载页</a>
+            <a href="downloads/paste-organizer-1.1.1.apk" download="复制粘贴整理器-1.1.1.apk">整理器 APK</a>
+          </nav>
+        </div>
+        <div class="footer-giant" aria-hidden="true">
+          <p class="footer-watermark">PHONIC&nbsp;VOID</p>
+        </div>
+        <div class="footer-bottom">
+          <span class="mono">&copy; <span id="year">2026</span> Henan Mixing God</span>
+          <span class="mono footer-note">全部本地处理 · 不上传文件</span>
+          <a class="footer-top mono" href="#top">BACK TO TOP ↑</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 事件视界：一块纯黑圆盘压在场景之上。内容不是「淡出」，
+       而是被视界挡住 —— 越过这一圈就真的看不见了 -->
+  <div class="void-eclipse" aria-hidden="true"></div>
+  <!-- 视界复刻层的流场画布：与底层同一份着色器同一套 uniform，
+       遮挡时洞里的物质和底下的贴图一起流，不会冻住 -->
+  <canvas class="void-eclipse void-gl" aria-hidden="true"></canvas>
+
+  <!-- 吞咽瞬间视界上的那一道游光：被吃掉的物质在环上留下的一笔，不是装饰 -->
+  <div class="void-bite" aria-hidden="true"></div>
+
+  
+
+  <!-- 场景导轨：当前深度指示 + 快速跳转（作品已收成一屏，所以只有四个刻度） -->
+  <nav class="void-rail" aria-label="场景导航">
+    <button type="button" data-goto="0" aria-label="首页"><span></span></button>
+    <button type="button" data-goto="1" aria-label="作品（三件）"><span></span></button>
+    <button type="button" data-goto="2" aria-label="答疑"><span></span></button>
+    <button type="button" data-goto="3" aria-label="关于与页脚"><span></span></button>
+  </nav>
+
+  <!-- 底部悬浮分段导航 -->
+  <nav class="dock" aria-label="页面分区导航">
+    <button type="button" data-goto="0" data-spy="home">首页</button>
+    <button type="button" data-goto="1" data-spy="software">作品</button>
+    <button type="button" data-goto="2" data-spy="faq">答疑</button>
+  </nav>
+
+  <audio data-bgm src="assets/bgm-void.mp3" loop preload="none" playsinline aria-hidden="true"></audio>
+
+  <!-- 贴图 base64 内嵌（file:// 下 WebGL 直接引用图片会跨源污染；换贴图后需重新生成） -->
+  <script src="assets/void-texture.js" defer></script>
+  <script src="script.js" defer></script>
 </body>
 </html>

@@ -4,41 +4,46 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="复制粘贴整理器 —— 粘贴一段文字自动拆成一条条，点一下即可复制；还支持链接与评论配对、标记出错条目。全部在本地处理，不上传。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234ade80'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='%230b0d12' font-family='monospace'%3EP%3C/text%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%231a1a1e'/%3E%3Crect x='1' y='1' width='98' height='98' rx='23' fill='none' stroke='rgba(255,255,255,0.25)' stroke-width='2'/%3E%3Ctext x='50' y='68' font-size='42' text-anchor='middle' fill='white' font-family='monospace'%3EP%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#050507">
 <title>复制粘贴整理器 · WEB</title>
 <style>
+  /* 字体与主站共用同一份自托管文件 */
+  @font-face { font-family: "Inter"; src: url("../../assets/fonts/inter-latin-wght.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("../../assets/fonts/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("../../assets/fonts/plex-mono-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+
   :root {
     /* 让原生滚动条 / 表单控件跟随深色，避免 WebView 里出现白色闪块 */
     color-scheme: dark;
-    --bg: #0b0d12;
-    --bg-glow: #121a2a;
-    --panel: #151923;
-    --panel-2: #1c222e;
-    --border: #262d3a;
-    --border-hover: #3a4455;
-    --accent: #6b9dff;
-    --accent-dim: rgba(107,157,255,.14);
-    --text: #e9ecf3;
-    --muted: #8d97a9;
-    --faint: #5d6675;
-    --success: #5fd39a;
+    --bg: #050507;
+    --bg-glow: rgba(14, 24, 33, 0.9);
+    --panel: #0c0e12;
+    --panel-2: #12141a;
+    --border: rgba(255, 255, 255, 0.14);
+    --border-hover: rgba(255, 255, 255, 0.26);
+    --accent: #a9d3e8;
+    --accent-dim: rgba(169, 211, 232, 0.12);
+    --text: #ffffff;
+    --muted: rgba(255, 255, 255, 0.76);
+    --faint: rgba(255, 255, 255, 0.56);
+    --success: #6ee7a8;
     --success-dim: rgba(95,211,154,.12);
-    --flag: #f0a742;
-    --flag-dim: rgba(240,167,66,.12);
-    --danger: #e07a7a;
-    --danger-dim: rgba(224,122,122,.1);
+    --flag: #e3c27d;
+    --flag-dim: rgba(227,194,125,.10);
+    --danger: #f08896;
+    --danger-dim: rgba(240,136,150,.09);
     --radius: 10px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   /* 去掉 WebView 默认的灰色点按高亮，反馈全部由自定义 :active 提供 */
   button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  ::selection { background: rgba(107,157,255,.32); color: #fff; }
+  ::selection { background: rgba(255,255,255,.28); color: #fff; }
   ::-webkit-scrollbar { width: 10px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #2b3341; border-radius: 8px; }
-  ::-webkit-scrollbar-thumb:hover { background: #3a4455; }
+  ::-webkit-scrollbar-track { background: #050505; }
+  ::-webkit-scrollbar-thumb { border-radius: 999px; background: #232326; border: 2px solid #050505; }
+  ::-webkit-scrollbar-thumb:hover { background: #3a3a3f; }
 
   body {
     background:
@@ -46,7 +51,7 @@
       var(--bg);
     background-attachment: fixed;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     font-size: 14px;
     line-height: 1.6;
     min-height: 100vh;
@@ -54,14 +59,14 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  .wrap { max-width: 680px; margin: 0 auto; padding: 28px 20px 0; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 20px 0; }
 
   header { margin-bottom: 18px; }
   .hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  h1 { font-size: 17px; font-weight: 600; letter-spacing: .4px; }
+  h1 { font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 500; letter-spacing: 0.005em; line-height: 1.25; }
   .save { color: var(--faint); font-size: 11px; white-space: nowrap; opacity: 0; transition: opacity .25s; }
   .save.on { opacity: 1; }
-  .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .sub { color: var(--faint); font-size: 13px; line-height: 1.6; margin-top: 7px; max-width: 46ch; }
 
   /* 模式切换 */
   .mode-switch {
@@ -110,7 +115,7 @@
   textarea::placeholder { color: var(--faint); }
 
   .field + .field { margin-top: 13px; }
-  .flabel { display: block; color: var(--muted); font-size: 12px; margin: 0 2px 7px; }
+  .flabel { display: block; color: rgba(255, 255, 255, .40); font-size: 11px; letter-spacing: .12em; margin: 0 2px 8px; }
 
   /* 输入框工具条：标签 + 粘贴/清除/复制 */
   .frow {
@@ -140,19 +145,19 @@
     min-width: 70px;
     text-align: center;
   }
-  .mini:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.03); }
+  .mini:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.055); }
   .mini:active { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.1); }
   /* 清除是破坏性操作：放最右 + 克制的红色提示，降低误触概率 */
-  .mini.danger { color: #cf8a8a; border-color: rgba(224,122,122,.3); }
-  .mini.danger:hover { color: #e59a9a; border-color: rgba(224,122,122,.5); background: var(--danger-dim); }
-  .mini.danger:active { color: #ffb3b3; border-color: rgba(224,122,122,.6); background: rgba(224,122,122,.16); }
+  .mini.danger { color: rgba(240, 136, 150, 0.78); border-color: rgba(240, 136, 150, 0.24); }
+  .mini.danger:hover { color: var(--danger); border-color: rgba(240, 136, 150, 0.45); background: var(--danger-dim); }
+  .mini.danger:active { color: #ffb8c2; border-color: rgba(240, 136, 150, 0.55); background: rgba(240, 136, 150, 0.16); }
 
   .meta {
     display: flex;
     align-items: center;
     margin: 14px 2px 10px;
   }
-  .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .count { color: rgba(255, 255, 255, .40); font-size: 11px; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
 
   .list { display: flex; flex-direction: column; gap: 9px; }
   .item {
@@ -167,12 +172,12 @@
   }
   .item:hover { border-color: var(--border-hover); }
   .item.copied {
-    border-color: rgba(107,157,255,.5);
+    border-color: rgba(255,255,255,.5);
     box-shadow: inset 3px 0 0 var(--accent);
   }
   .item.flagged {
     border-color: rgba(240,167,66,.55);
-    background: linear-gradient(rgba(240,167,66,.06), rgba(240,167,66,.06)), var(--panel);
+    background: linear-gradient(var(--flag-dim), var(--flag-dim)), var(--panel);
     box-shadow: inset 3px 0 0 var(--flag);
   }
   .no {
@@ -193,7 +198,7 @@
     flex: none;
     background: var(--panel-2);
     border: 1px solid var(--border);
-    color: #b6c0d0;
+    color: var(--muted);
     font-size: 12px;
     font-family: inherit;
     line-height: 1.6;
@@ -215,12 +220,12 @@
   .copy:hover:not(:disabled), .open:hover:not(.off) {
     color: var(--text);
     border-color: var(--border-hover);
-    background: #232b38;
+    background: rgba(255,255,255,.08);
   }
   .copy:active:not(:disabled), .open:active:not(.off) {
     color: var(--text);
     border-color: var(--border-hover);
-    background: #2b3546;
+    background: rgba(255,255,255,.12);
   }
   .copy.done {
     color: var(--success);
@@ -249,7 +254,7 @@
     -webkit-user-select: none;
     white-space: nowrap;
   }
-  .flag:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.03); }
+  .flag:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.055); }
   .flag:active { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,.1); }
   .flag.on {
     color: var(--flag);
@@ -268,12 +273,12 @@
   }
   .pair:hover { border-color: var(--border-hover); }
   .pair.copied {
-    border-color: rgba(107,157,255,.5);
+    border-color: rgba(255,255,255,.5);
     box-shadow: inset 3px 0 0 var(--accent);
   }
   .pair.flagged {
     border-color: rgba(240,167,66,.55);
-    background: linear-gradient(rgba(240,167,66,.06), rgba(240,167,66,.06)), var(--panel);
+    background: linear-gradient(var(--flag-dim), var(--flag-dim)), var(--panel);
     box-shadow: inset 3px 0 0 var(--flag);
   }
   .prow {
@@ -320,7 +325,7 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    background: #232b38;
+    background: rgba(255,255,255,.08);
     border: 1px solid var(--border-hover);
     color: var(--text);
     font-size: 12px;
@@ -376,15 +381,18 @@
     position: sticky;
     top: 0;
     z-index: 60;
-    height: 70px;
-    background: rgba(8, 9, 15, .94);
-    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    height: 60px;
+    background: rgba(5, 5, 7, .58);
+    backdrop-filter: blur(20px) saturate(120%);
+    -webkit-backdrop-filter: blur(20px) saturate(120%);
+    border-bottom: 1px solid rgba(255, 255, 255, .11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
   }
   .header-inner {
-    max-width: 1160px;
+    max-width: 1280px;
     height: 100%;
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 40px;
     display: flex;
     align-items: center;
     gap: 24px;
@@ -392,68 +400,93 @@
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 11px;
     white-space: nowrap;
-    color: #eef1ff;
+    color: #ffffff;
     text-decoration: none;
   }
   .brand-mark {
-    width: 38px;
-    height: 38px;
+    width: 29px;
+    height: 29px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    border-radius: 11px;
-    background: linear-gradient(135deg, #a78bfa, #22d3ee);
-    color: #08090f;
-    font-family: ui-monospace, monospace;
-    font-size: 12px;
-    font-weight: 800;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--border);
+    color: #ffffff;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .06em;
   }
   .brand-text b {
     display: block;
-    font-size: 16px;
+    font-size: 16.5px;
+    font-weight: 550;
     line-height: 1.2;
-    letter-spacing: -.01em;
+    letter-spacing: .005em;
   }
   .brand-text small {
     display: block;
-    color: #9aa5bd;
-    font-family: ui-monospace, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
-    font-size: 12px;
+    margin-top: 3px;
+    color: rgba(255, 255, 255, .40);
+    font-family: "IBM Plex Mono", ui-monospace, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+    font-size: 9.5px;
     font-weight: 400;
     line-height: 1.3;
-    letter-spacing: .04em;
+    letter-spacing: .14em;
   }
   .back-link {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     margin-left: auto;
-    padding: 8px 12px;
-    border-radius: 8px;
-    color: #8d97a9;
-    font-family: ui-monospace, monospace;
-    font-size: 12px;
-    line-height: 1.4;
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .02);
+    color: rgba(255, 255, 255, .60);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    line-height: 1.2;
+    letter-spacing: .14em;
     white-space: nowrap;
     text-decoration: none;
-    transition: color .2s, background .2s;
+    transition: color .2s, background .2s, border-color .2s;
   }
-  .back-link:hover { color: #e9ecf3; background: rgba(139, 92, 246, .12); }
+  .back-link:hover { color: #fff; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .26); }
   .back-short { display: none; }
   .toollabel {
     display: flex;
     align-items: center;
     gap: 9px;
     margin-bottom: 18px;
-    color: #a78bfa;
-    font-family: ui-monospace, monospace;
-    font-size: 11px;
-    letter-spacing: .13em;
+    color: rgba(169, 211, 232, .66);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: .24em;
   }
-  .toollabel i { width: 7px; height: 7px; border-radius: 50%; background: #5fd39a; }
+  .toollabel i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(169, 211, 232, .07); }
+  /* 页脚：和主站、作品页同一条收边（发丝线 + 等宽小字） */
+  .page-foot {
+    max-width: 720px;
+    margin: 44px auto 0;
+    padding: 18px 20px 0;
+    border-top: 1px solid rgba(255, 255, 255, .09);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: rgba(255, 255, 255, .40);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: .06em;
+  }
+  .page-foot .foot-links { display: flex; gap: 16px; }
+  .page-foot a { color: rgba(255, 255, 255, .52); text-decoration: none; transition: color .2s; }
+  .page-foot a:hover { color: #fff; }
   @media (max-width: 520px) {
     .header-inner { padding: 0 18px; }
     .back-short { display: inline; }
@@ -465,7 +498,7 @@
 <body>
 <header class="site-header" id="top">
   <div class="header-inner">
-    <a class="brand" href="../../index.html"><span class="brand-mark">PV</span><span class="brand-text"><b>Phonic Void</b><small>// 音域虚空</small></span></a>
+    <a class="brand" href="../../index.html"><span class="brand-mark">PV</span><span class="brand-text"><b>Phonic Void</b><small>音域虚空</small></span></a>
     <a class="back-link" href="../../index.html" aria-label="返回 Phonic Void 首页">← <span class="back-long">BACK TO HOME</span><span class="back-short">HOME</span></a>
   </div>
 </header>
@@ -1259,5 +1292,18 @@
   }
 })();
 </script>
+<footer class="page-foot">
+  <span>Phonic Void 音域虚空 · 复制粘贴整理器</span>
+  <div class="foot-links">
+    <a href="../../index.html">← 返回主站</a>
+    <a href="../../index.html#software">其他作品</a>
+  </div>
+</footer>
+
 </body>
 </html>
+
+
+
+
+

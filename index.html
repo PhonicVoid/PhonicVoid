@@ -67,7 +67,7 @@
             <p class="hero-trust mono">全部本地处理<i></i>文件不上传<i></i>免费使用</p>
           </div>
         </div>
-        <p class="void-hint mono"><span class="void-hint-line" aria-hidden="true"></span>滚动 · 坠入虚空</p>
+        <p class="void-hint mono"><span class="void-hint-line" aria-hidden="true"></span>滚动 · 坠入视界</p>
       </section>
 
       <!-- 01 作品：一张索引，所有作品都在这一屏里 -->
@@ -250,6 +250,12 @@
   <!-- 吞咽瞬间视界上的那一道游光：被吃掉的物质在环上留下的一笔，不是装饰 -->
   <div class="void-bite" aria-hidden="true"></div>
 
+  <!-- v56 潮汐：首屏 → 作品页的滚动过渡。
+       没有镜头、没有黑盘、没有全黑换页。首屏的文字被潮汐拉成细条卷进视界，
+       作品页的标题与卡片在洞口先凝成一团，再从另一侧沿反螺旋展开。
+       画布只负责洞口的光子环与吸积粒子，页面本身一直在洞上。 -->
+  <canvas class="tidal-field" id="tidal-field" aria-hidden="true"></canvas>
+
   
 
   <!-- 场景导轨：当前深度指示 + 快速跳转（作品已收成一屏，所以只有四个刻度） -->
@@ -272,5 +278,6 @@
   <!-- 贴图 base64 内嵌（file:// 下 WebGL 直接引用图片会跨源污染；换贴图后需重新生成） -->
   <script src="assets/void-texture.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="opening.js" defer></script>
 </body>
 </html>

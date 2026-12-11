@@ -287,7 +287,12 @@ html.gl-live .void-mist { display: none !important; }
   /* 吞咽时视界跟着贴图一起涨：物质掉进去洞该「吃涨」，
      一圈实边在原地不动就会和膨胀的贴图脱开，露出两层皮的破绽。
      式子与 .void-backdrop / .void-eclipse 完全一致，三层永远重合 */
-  transform: translate(-50%, -50%) scale(calc(
+  /* 视差必须和贴图一起走：贴图整体偏 6px 而实边钉在原地，
+     指针一动，亮环就和暗盘错开成一弯残月。眼下的 1px 实边是全画面最锐的一笔，
+     错位 2px 就会把「洞」读成「两张皮」 */
+  transform:
+    translate3d(var(--plx, 0px), var(--ply, 0px), 0)
+    translate(-50%, -50%) scale(calc(
     (1 + var(--sink, 0) * 0.03 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.03 +
     var(--kick, 0) * 0.012 + var(--sear, 0) * 0.022) * var(--zoom, 1)));
   pointer-events: none;
@@ -321,6 +326,9 @@ html.gl-live .void-mist { display: none !important; }
   opacity: clamp(0, calc(0.60 + var(--eat, 0) * 0.40 + var(--feed, 0) * 0.34 + var(--swallow, 0) * 0.30 + var(--sear, 0) * 0.50), 1);
   will-change: opacity;
 }
+/* 实时光子环上线后，这圈 CSS 实边退位：
+   画布那一条会呼吸、会随多普勒偏亮，两条叠在同半径上会互相加亮成一条糊线 */
+html.horizon-live .void-core::before { opacity: 0 !important; }
 
 /* 视界边缘的辉光：一整圈向外散开的柔光（不是细环 —— 细环会跟贴图里的
    光子环叠成双线），只在被吸的时候亮，平时是 0 */
@@ -390,21 +398,22 @@ html.gl-live .void-mist { display: none !important; }
 }
 /* 演出期间发丝退场：那 1.3 秒里滚动进度还没意义，露一小截读起来像没画完 */
 html.intro-run .site-header::after { opacity: 0; }
-/* 开屏（进）的页眉：先留 400ms，再用 420ms 退干净。
-   v53 整体收紧到 1.5s 后，坠入在 930ms 开始 —— 400+420=820ms 退完，
-   还留 110ms 余量，黑盘扫过时页眉已经不在。
-   回滚（out）不加 intro-in，页眉整段都在。 */
+/* 滚动过渡里的页眉 / 导轨：不在 0 帧消失，而是等镜头真的开始推了
+   才退（it > 0.20 加 intro-in）。退出 200ms，滚得快也不至于让它们
+   亮在黑盘上面；滚回去时按同一个门限长回来。
+   v54：不再是 400ms 延迟的定时退场 —— 现在是滚多少走多少，
+   延迟会让页眉比镜头慢一拍。 */
 html.intro-in .site-header {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 420ms var(--ease-soft) 400ms;
+  transition: opacity 200ms var(--ease-soft);
 }
 /* 右侧导轨跟着页眉一起退：它 z70、在黑盘之上，不藏着的话
    全黑段会留下四道刻度 —— 黑没黑透 */
 html.intro-in .void-rail {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 420ms var(--ease-soft) 400ms;
+  transition: opacity 200ms var(--ease-soft);
 }
 
 .header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--s-5); }
@@ -1346,7 +1355,9 @@ html.void-on {
   pointer-events: none;
   mix-blend-mode: screen;
   opacity: clamp(0, calc(var(--swallow, 0) * 1.35 + var(--sear, 0) * 0.95), 1);
-  transform: scale(calc((1 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.045 + var(--kick, 0) * 0.02 + var(--sear, 0) * 0.03) * var(--zoom, 1)));
+  transform:
+    translate3d(var(--plx, 0px), var(--ply, 0px), 0)
+    scale(calc((1 + var(--eat, 0) * 0.05 + var(--swallow, 0) * 0.045 + var(--kick, 0) * 0.02 + var(--sear, 0) * 0.03) * var(--zoom, 1)));
   will-change: opacity, transform;
 }
 /* 一圈贴着视界的热环：宽度很窄，靠模糊糊出去，不许出现一圈「描边」 */
@@ -1469,6 +1480,13 @@ html.void-on main { padding-top: 100vh; }
   padding: clamp(72px, 9vh, 116px) 0;
 }
 
+/* 作品段必须是一整屏：否则 p=1 落位时 FAQ 标题会从底部穿进来，
+   正好被 Dock 压住，看起来像作品页没排完。 */
+.scene--work {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
 /* 首屏仍是满屏一张封面：标题压在洞口上，由 script.js 整块吞进视界 */
 .scene--hero {
   min-height: 100vh;
@@ -1556,6 +1574,10 @@ html.intro-run .scene--hero .scene-body {
    原来为了塞进一屏压到 14px 间距、40px 标题，主站和子页并排看差一号 */
 .works-head { margin-bottom: 44px; gap: 18px; }
 .works-head h2 { font-size: clamp(1.85rem, 3.5vw, 2.7rem); }
+/* 作品页的洞不做遮罩：标题和说明就压在吸积带上。
+   给字补一层很近的暗影，把亮带从字缝里压下去，洞还完整留在后面 */
+.works-head h2 { text-shadow: 0 2px 26px rgba(3, 5, 8, 0.55); }
+.works-head > p:last-child { text-shadow: 0 1px 14px rgba(3, 5, 8, 0.9), 0 0 4px rgba(3, 5, 8, 0.6); }
 /* 导语与子页同一档：15px / 1.75。量宽用 em 而不是 ch ——
    子页那句短，46ch 够；主站这句 41 个字，46ch（≈410px）会把它断在「项目 / 页」中间。
    50em（750px）让整句在 1366 以上都走完一行，再窄才换行 */
@@ -2264,4 +2286,47 @@ html.intro-in .void-hint { opacity: 0; }
 .work-kicker,
 .section-head .terminal-label {
   text-shadow: 0 0 16px rgba(3, 5, 8, 0.9), 0 1px 2px rgba(3, 5, 8, 0.75);
+}
+/* ================= v56 潮汐 =================
+   首屏 → 作品页的滚动过渡。画布只画洞口的光子环与吸积粒子，
+   页面本身始终留在洞上：旧内容被拉进视界，新内容从同一侧凝出来。 */
+.tidal-field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* 在遮罩之下：作品页展开时，veil 才能把洞一起压暗 */
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+}
+html.tidal-active .tidal-field { opacity: 1; }
+
+html.tidal-active { cursor: default; }
+/* 过渡期间旧的 veil 层整个退出：洞由作品页自己的底色盖，
+   不再让任何全屏遮罩压在作品文字上 */
+html.tidal-active .void-veil { display: none !important; }
+/* 洞与画布在 veil 之下，作品页必须抬到 veil 之上，才不会被一起压黑 */
+html.tidal-active .void-stage { z-index: 3; }
+html.tidal-active .void-stage,
+html.tidal-active .site-header,
+html.tidal-active .void-rail,
+html.tidal-active .dock { pointer-events: none; }
+html.tidal-active .void-hint { opacity: 0 !important; }
+/* 首屏那几条入场动画带 both，会一直压着 transform / opacity。
+   过渡期间交还给逐字和分组变换，否则字根本不动。 */
+html.tidal-active .scene--hero .hero-inner > * { animation: none !important; }
+/* 从作品页返回后不再重播入场：否则首屏会空一秒等 hero-rise */
+html.tidal-returned .scene--hero .hero-inner > * { animation: none !important; }
+
+/* 过渡期间作品页要盖在首屏和洞口之上，卡片才能真的从洞里飞出来。
+   底色前半透明，让洞在卡片后面慢慢退场；落到 .9 后逐渐收成实底，
+   否则洞的固定圆盘会一直留在作品标题后面。 */
+html.tidal-active .scene--work {
+  z-index: 3;
+  background: rgba(5, 5, 7, var(--works-bg, 0)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tidal-field { display: none; }
 }

@@ -106,16 +106,27 @@
        plunge 视界的黑向外扩张的量（0–1）
        black  全黑遮罩的不透明度（揭出作品页时从 1 退到 0）
      CSS 变量 --zoom / --hrm / --beam 与 WebGL 的 u_zoom / u_beam 都吃这一份。 */
-  var intro = { state: "idle", mode: "in", t0: 0, y0: 0, p0: 1, landed: 0, docked: 0 };
-  /* v53：2.0s → 1.5s。用户反馈「太拖沓」——不是哪一段慢，是整趟在门口停太久。
-     各相位按同一比例收紧：推近 0.08–0.62（120–930ms）、坠入 930–1140、
-     全黑 1140–1185、揭出 1185–1500。 */
-  var INTRO_DUR = 1500;
-  /* 回滚 720ms（原 900）。PULL 是「把页面拉回顶」占的时间比例，GROW 是封面
-     长回原大的比例 —— 两者分开：页面先让开（0.36≈259ms），封面后长
-     （0.78≈562ms）。旧版都给 0.70/0.78，封面刚开始长的时候作品页还在屏上，
-     气泡感就是这么来的。 */
-  var INTRO_OUT_DUR = 720, INTRO_OUT_PULL = 0.36, INTRO_OUT_GROW = 0.78;
+  /* v54：这段不是「开屏动画」，是首屏 → 作品页的滚动过渡。
+     it（0–1）不再由时间推，而是由滚轮 / 触屏 / 翻页键的累计量推：
+     滚多少走多少，停手就停在原地，反向滚就倒着退。页面在 BLACK 之前
+     钉在首屏、之后钉在作品页，换页藏在全黑那一格里完成。
+     ── 时间轴仍然是 v52/v53 那一条，只是把「时间」换成了「滚动量」。 */
+  /* v55：开屏已换成独立的「信号门」模块（opening.js）。
+     旧 intro 的时间轴/输入先停用，避免两套过渡同时接管滚轮；
+     下面的旧代码只作为回退参考，不再进入 running。 */
+  var SIGNAL_GATE = true;
+  var intro = { state: "idle", phase: "in", it: 0, target: 0, pageOn: 0,
+    y0: 0, p0: 0, landed: 0, sear: 0, gulped: 0, arrived: 0, chromeHidden: 0 };
+  /* 1 个 it 需要多少滚动量：0.62 个视口高度。一格滚轮（100px）≈ 0.18，
+     触控板一划就能走完；反过来也按同一比例退。 */
+  var INTRO_SCRUB = 0.62;
+  /* 回（out）的轴：作品页在前 50% 里让开，封面一路从洞里长回来 ——
+     两层错开走，页面不会先「唰」地消失、留一屏空星野，也不会在
+     亮环还压在标题上时就把页面撤走。 */
+  var INTRO_OUT_PULL = 0.50, INTRO_OUT_GROW = 0.78;
+  /* 回轴的输入比例：一格滚轮让作品页让 ~200px，三格左右让开，
+     剩下的行程留给封面长回来和镜头的过冲。 */
+  var INTRO_SCRUB_OUT = 0.90;
   var introP = -1;
   /* 时间轴上的四个节点（都是 it 的比例）：
      封面在 [0, ABSORB_END] 里落进视界；镜头一路推近到 PLUNGE；
@@ -148,6 +159,7 @@
   }
 
   function heroLayers(p) {
+    if (window.__TIDAL_ACTIVE) return;
     if (!heroKids.length) return;
     p = clamp(p, 0, 1);
     if (p <= 0.001) {
@@ -330,11 +342,9 @@
       while ((node = walker.nextNode())) {
         var pe = node.parentNode;
         if (!pe || pe.nodeType !== 1) continue;
+        /* v56 潮汐：首屏大标题也要逐字拆开 —— 它现在不是整块缩进洞，
+           而是被潮汐拉成一条条细丝卷进视界。 */
         if (pe.closest && pe.closest("script,style,svg,canvas,noscript")) continue;
-        /* 首屏大标题整块走：不拆字、不逐字撕。
-           两个整行一起缩放、一起淡，被洞吞的时候是一个整体，
-           不是一堆碎片各自奔着洞口去（拆了以后字距会散、两行会各飞各的） */
-        if (pe.closest && pe.closest(".hero-slogan")) continue;
         if (!/\S/.test(node.nodeValue || "")) continue;
         list.push(node);
       }
@@ -482,6 +492,7 @@
     }
 
     function apply(i, dx, dy, ro, sx, sy, gate) {
+      if (window.__TIDAL_ACTIVE) return;
       var g = groups[i];
       if (!g) return;
       var L = g.list;
@@ -725,7 +736,7 @@
     /* v52 起手的「被拽一下」：镜头真正开吃之前，封面先向上让 5px。
        旧版前 300ms 封面一动不动，滚轮落下像没反应；现在第一帧就有位移，
        但幅度只有几像素，不会抢在镜头推近之前把封面拉走。 */
-    if (intro.state === "running" && intro.mode === "in") {
+    if (intro.state === "running" && intro.phase === "in") {
       dy -= smoothstep(0, 0.10, intro.it) * 5;
     }
     sceneSc = sc;
@@ -746,7 +757,7 @@
     /* 起手镜头向前压的那一点点「涨」：封面在 0–350ms 先大 0.8%，再被潮汐收走。
        「先靠近、再被撕开」两段方向相反的运动叠在一起，
        第一秒才不是「静止 → 突然缩小」的一条折线。 */
-    if (intro.state === "running" && intro.mode === "in") {
+    if (intro.state === "running" && intro.phase === "in") {
       var push = 1 + 0.008 * smoothstep(0, 0.10, intro.it) *
         (1 - smoothstep(0.20, 0.42, intro.it));
       sx *= push; sy *= push;
@@ -838,17 +849,30 @@
 
     /* 开屏（in）期间这一段的时间轴位置：cam 由 loop 每帧先算好，
        renderFree 只负责把「镜头走到哪」翻译成各层的量 */
-    var introIn = intro.state === "running" && intro.mode === "in";
-    var introOut = intro.state === "running" && intro.mode === "out";
+    var introIn = intro.state === "running" && intro.phase === "in";
+    var introOut = intro.state === "running" && intro.phase === "out";
+    var introRun = introIn || introOut;
     var itIn = introIn ? intro.it : 0;
 
     /* 罩层：自由滚动时，封面开始被拽走就缓缓压暗底片，到镜头推进时已经是深底。
        开屏期间罩层不参与 —— 黑洞要一路亮着长大，压暗交给坠入时视界的那层黑；
        全黑之后、作品页被揭出来之前，罩层才一次落到位（这一下藏在全黑里） */
     if (veilEl) {
-      var veil = introIn
-        ? smoothstep(INTRO_BLACK, INTRO_REVEAL, itIn) * 0.985
-        : smoothstep(0.34, 0.90, pv) * 0.985;
+      var veil;
+      if (introIn) {
+        veil = smoothstep(INTRO_BLACK, INTRO_REVEAL, itIn) * 0.985;
+      } else if (introOut) {
+        veil = smoothstep(0.34, 0.90, pv) * 0.985;
+      } else {
+        /* 自由滚动（含深链/导航落位）：封面离场时罩层压暗，作品页落位时
+           退干净 —— 洞要留在作品后面继续活着；再往下到答疑/页脚才重新压满。
+           v57：这条曲线必须和 opening.js 的 syncIdle 一致，否则内部 veilNow
+           停在 0.985、glflow.render 整段跳过，深链进来就是一颗黑心死洞 */
+        var yv = y / vh;
+        var arrive = 1 - smoothstep(0.78, 0.98, yv);
+        var deep = clamp((yv - 1.08) / 0.40, 0, 1);
+        veil = Math.max(smoothstep(0.34, 0.90, pv) * arrive, deep) * 0.985;
+      }
       veilNow = veil;
       var veilS = veil.toFixed(3);
       if (veilEl.__v !== veilS) {
@@ -860,9 +884,9 @@
     /* 视界黑盘与暗晕：只在首屏被吸进去的那一段亮起来。
        两处都必须随「滚过首屏」本身收干净，否则作品段滚到洞下面时
        会被一层亮晕/黑盘一直糊着（eat 挂在收缩后的进度上会永远停在 1） */
-    var eat = introIn
+    var eat = introOut ? 0 : (introIn
       ? smoothstep(0.02, 0.20, itIn) * (1 - smoothstep(INTRO_BLACK - 0.05, INTRO_BLACK, itIn))
-      : smoothstep(0.06, 0.3, pv) * (1 - smoothstep(0.72, 0.95, pv));
+      : smoothstep(0.06, 0.3, pv) * (1 - smoothstep(0.72, 0.95, pv)));
     /* 视界黑盘单独一个时间轴：封面保持清晰，所以黑盘等在封面真正缩进洞口时
        再合上（0.78–0.90），到整屏过完的最后一小段退净 —— 不然滚到作品段时，
        盘会把「01 / WORKS」那行一起压黑。
@@ -873,7 +897,7 @@
        pv 经过 0.94–0.78 时这枚「洞的复刻层」会在页面顶上合一下再开，
        读作一枚黑盘+亮环浮在作品页头部（慢放 80–120ms 看得很清楚）。
        回滚的「吐」由封面长大和全黑罩退场来说，不需要这块盘。 */
-    var shut = introIn || introOut
+    var shut = introRun
       ? 0
       : smoothstep(0.78, 0.90, pv) * (1 - smoothstep(0.94, 1, pv));
     /* 喂进去的那一份：封面越接近视界，环就越亮一点。
@@ -883,9 +907,9 @@
        画面只是把一页缩小，洞全程是张不动的贴图。
        开屏（in）期间换成吃镜头：滚轮一动环就先应一下，随镜头推进一路烧亮，
        坠入前收干 —— 贴图自己的光子环 + 那圈实边一起变亮 */
-    var feed = introIn
+    var feed = introOut ? 0 : (introIn
       ? smoothstep(0.00, 0.14, itIn) * (1 - smoothstep(INTRO_BLACK - 0.05, INTRO_BLACK, itIn))
-      : smoothstep(0.08, 0.52, pv) * (1 - smoothstep(0.74, 0.98, pv));
+      : smoothstep(0.08, 0.52, pv) * (1 - smoothstep(0.74, 0.98, pv)));
     /* 开屏期间不要「吞咽热环」那一套：它会在封面缩到一半时叠出一圈
        比洞大两倍的柔光，整块封面变成气泡里的一张贴纸。
        开屏的光只留在贴图自己的光子环上 */
@@ -899,7 +923,6 @@
        封面已经缩进视界口之后 —— 热环、光子环、贴图一起烧起来的时候，
        画面里已经没有「半大封面」可洗了。回滚（out）不给：吐出的段落
        靠 flare 一记细环收场，不另起一层热。 */
-    var introIn = intro.state === "running" && intro.mode === "in";
     searNow = introIn
       ? smoothstep(0.30, 0.50, pv) * (1 - smoothstep(0.74, 0.92, pv))
       : 0;
@@ -956,7 +979,7 @@
        进的时候镜头还在推进，提前换到「作品」胶囊会在画面正中横着滑一段；
        回的时候等镜头真的回到顶上（y≤1）再换，那时封面已经长出洞口，
        Dock 就不该还停在「作品」 */
-    if (intro.state === "running" && (intro.mode === "in" || (window.scrollY || 0) > 1)) return;
+    if (intro.state === "running") return;
     var pick = 0, line = vh * 0.42;
     for (var i = 0; i < N; i++) {
       if (!sceneEls[i]) continue;
@@ -984,7 +1007,8 @@
   var field = (function () {
     var empty = {
       resize: function () {}, setBoost: function () {}, kick: function () {}, burst: function () {},
-      setFlow: function () {}, calm: function () {}, step: function () {}, draw: function () {}
+      setFlow: function () {}, calm: function () {}, step: function () {}, draw: function () {},
+      setParallax: function () {}
     };
     if (!stage) return empty;
 
@@ -1027,10 +1051,19 @@
 
     var dpr = 1, W = 0, H = 0;
     var parts = [];
+    var streams = [];
     var boost = 0, boostTarget = 0, tNow = 0;
     var flow = 0, flowTarget = 0;
     var CX = 0, CY = 0, HR = 120, RMAX = 480;
     var px = 0, py = 0, ptx = 0, pty = 0;
+    /* 视差：--plx/--ply 的同一份值（由文件末尾的指针视差模块推过来）。
+       贴图、CSS 实边、画布光环必须吃同一个数，指针一动才不会分成两张皮 */
+    var parX = 0, parY = 0;
+    var ringLive = false;
+    /* 流丝头部的软光斑：三种冷调各烘一张 32px 小图，画的时候 drawImage。
+       以前每根流丝每帧 createLinearGradient，DPR2 下 144 张渐变直接吃掉一半帧率 */
+    var glowSpr = null;
+    var conicG = null, conicAt = -1e9;
 
     window.addEventListener("pointermove", function (e) {
       if (!W || !H) return;
@@ -1059,10 +1092,46 @@
       return p;
     }
 
+    function makeGlow(rgb) {
+      var c = document.createElement("canvas");
+      c.width = c.height = 32;
+      var g = c.getContext("2d");
+      var gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, "rgba(" + rgb + ",1)");
+      gr.addColorStop(0.35, "rgba(" + rgb + ",0.55)");
+      gr.addColorStop(1, "rgba(" + rgb + ",0)");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 32, 32);
+      return c;
+    }
+
     function build() {
       parts.length = 0;
       var n = Math.round(clamp((W * H) / 13000, 56, 175));
       for (var i = 0; i < n; i++) parts.push(spawn({}, true));
+      /* 盘面流丝：不落进洞里、只沿着盘面绕的「物质」。残影粒子负责“掉”，
+         它们负责“转” —— 静止时画面里真正看得见的运动来自这一层 */
+      streams.length = 0;
+      var ns = Math.round(clamp((W * H) / 9000, 30, 150));
+      for (var j = 0; j < ns; j++) streams.push(spawnStream({}));
+      if (!glowSpr) {
+        glowSpr = [makeGlow("212,228,244"), makeGlow("156,198,226"), makeGlow("226,200,172")];
+      }
+      conicAt = -1e9;
+    }
+
+    function spawnStream(p) {
+      var rn = 1.28 + Math.pow(Math.random(), 0.85) * 2.05;
+      p.r = HR * rn;
+      p.a = Math.random() * TAU;
+      p.plane = 0.30 + Math.random() * 0.10;
+      p.lift = (Math.random() - 0.5) * HR * 0.20;
+      p.size = 0.65 + Math.random() * 1.15;
+      p.alpha = 0.04 + Math.random() * 0.075;
+      p.sp = 0.62 + Math.random() * 0.72;
+      p.ph = Math.random() * TAU;
+      p.tone = Math.random() < 0.2 ? 2 : (Math.random() < 0.42 ? 1 : 0);
+      return p;
     }
 
     /* 坠入时贴着视界黑边掠过的一圈切向细痕（被透镜拉长的星光）。
@@ -1138,6 +1207,162 @@
       }
     }
 
+    /* ---------- 实时光子环 ----------
+       贴图里的光子环是一团柔光，放大到 1440 之后内缘是糊的 —— 静止时整颗洞
+       像一张被插值过的壁纸。v57 在这里补一条真正在算的边：
+       - 多普勒：左侧 195° 附近最亮（贴图实测光子环在 150–240° 最实），右侧退成一线；
+       - 呼吸：两个慢波叠在整圈亮度上，起伏不到 7%，看不出循环；
+       - 热点：一枚沿环慢速绕行的亮斑（真实黑洞的 hot spot），带三层宽度的尾；
+       - 回波：1.045R 再补一条极淡的细线，读成光子球而不是描边。
+       它画在星尘画布上（贴图之上、内容之下），几何吃同一份 CX/CY/HR/zoom/parallax。 */
+    function ringGrad() {
+      /* 渐变以 0–1 的亮度存，实际强度交给 globalAlpha：
+         一圈 49 个色标的 conic 每帧重造太贵，这里 7Hz 重烘一次，够用 */
+      var now = tNow;
+      if (conicG && now - conicAt < 0.14) return conicG;
+      conicAt = now;
+      if (!ctx.createConicGradient) { conicG = null; return null; }
+      var g = ctx.createConicGradient(0, CX + parX, CY + parY);
+      for (var i = 0; i <= 48; i++) {
+        var th = i / 48 * TAU;
+        /* 多普勒只给左侧一段（±65°）：贴图里光子环最实的是 150–240°，
+           顶部和右侧本来就该交给贴图自己的柔光。整圈都描亮就成了 UI 圆环 */
+        var raw = Math.max(0, Math.cos((th - 3.40) * 1.30));
+        var dopp = Math.pow(raw, 1.5);
+        var b = 0.025 + 0.975 * dopp;
+        b *= 1 + 0.10 * Math.sin(th * 2 + tNow * 0.13) + 0.06 * Math.sin(th * 3 - tNow * 0.085);
+        if (b < 0) b = 0;
+        if (b > 1.2) b = 1.2;
+        g.addColorStop(i / 48, "rgba(214,236,255," + b.toFixed(3) + ")");
+      }
+      conicG = g;
+      return g;
+    }
+
+    /* 环不是几何圆：半径上叠两条极轻的低频起伏（0.3% 级，1px 上下），
+       贴图里的光子环本来就不正，画成正圆会读成 UI 描边 */
+    function ringPath(cx, cy, R) {
+      ctx.beginPath();
+      for (var i = 0; i <= 96; i++) {
+        var th = i / 96 * TAU;
+        var rr = R * (1 + 0.0032 * Math.sin(th * 3 + 1.15) +
+          0.0018 * Math.sin(th * 7 - 0.6 + tNow * 0.05));
+        var x = cx + Math.cos(th) * rr, y = cy + Math.sin(th) * rr;
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.closePath();
+    }
+
+    function drawHorizon() {
+      if (!HR || HR < 8) return;
+      var yv = (window.scrollY || window.pageYOffset || 0) / vh;
+      if (yv > 1.9) return;
+      var k = 1 + eatNow * 0.05 + swallowNow * 0.03 + kickNow * 0.012 + searNow * 0.022;
+      var R = HR * k * cam.zoom;
+      /* 环压在贴图光子环的内缘（贴图实测亮带在 1.03–1.13R）：
+         画在 1.0R 会在亮带里面再套一个小圈，读成「在照片上描了个圆」 */
+      R *= 1.042;
+      var cx = CX + parX, cy = CY + parY;
+      /* 作品页落位后洞退成背景：环收一档，不再和标题抢；
+         潮汐过渡的前半段交给 opening.js 的环，这里让位，末段再淡回来 */
+      var base = 0.50 + Math.min(0.45, boost * 0.30);
+      base *= 1 - 0.35 * smoothstep(0.92, 1.06, yv);
+      if (docEl.classList.contains("tidal-active")) {
+        var tp = typeof window.__PV_TIDAL_P === "number" ? window.__PV_TIDAL_P : 0;
+        base *= 0.14 + 0.86 * smoothstep(0.72, 0.96, tp);
+      }
+      base *= 0.94 + 0.06 * Math.sin(tNow * 0.42);
+      if (base <= 0.02) return;
+      if (!ringLive) { ringLive = true; docEl.classList.add("horizon-live"); }
+
+      /* 贴着环的窄辉光：只铺到 1.3R，绝不再做成一颗奶白球 */
+      var halo = ctx.createRadialGradient(cx, cy, R * 0.985, cx, cy, R * 1.30);
+      halo.addColorStop(0, "rgba(188,220,250," + (0.085 * base).toFixed(3) + ")");
+      halo.addColorStop(0.30, "rgba(160,200,240," + (0.030 * base).toFixed(3) + ")");
+      halo.addColorStop(1, "rgba(140,180,220,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.30, 0, TAU); ctx.fill();
+
+      /* 实边：两层同半径、不同宽度，芯锐、外柔。
+         亮度交给 globalAlpha，渐变对象 7Hz 复用 */
+      var rg = ringGrad();
+      ctx.strokeStyle = rg || "rgba(214,236,255,0.75)";
+      ctx.globalAlpha = 0.17 * base;
+      ctx.lineWidth = 3.4;
+      ringPath(cx, cy, R);
+      ctx.stroke();
+      ctx.globalAlpha = 0.60 * base;
+      ctx.lineWidth = 0.95;
+      ringPath(cx, cy, R);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      /* 热点：绕环一圈 ~40s，只在受光侧亮；三层宽度叠出尾巴，
+         再补一颗贴着环的柔光核 —— 读成“一勺被甩亮的物质”，不是加粗的弧 */
+      var ha = 1.1 + tNow * 0.155;
+      var hdopp = 0.30 + 0.70 * Math.max(0, Math.cos((ha - 3.40) * 1.30));
+      var hpx = cx + Math.cos(ha) * R, hpy = cy + Math.sin(ha) * R;
+      var hsz = R * 0.20;
+      if (glowSpr) {
+        ctx.globalAlpha = Math.min(0.55, 0.48 * base * hdopp);
+        ctx.drawImage(glowSpr[0], hpx - hsz * 0.5, hpy - hsz * 0.5, hsz, hsz);
+        ctx.globalAlpha = 1;
+      }
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgb(226,244,255)";
+      var spans = [0.10, 0.30, 0.85], als = [0.50, 0.17, 0.04], wds = [1.5, 3.2, 6.5];
+      for (var j = 0; j < 3; j++) {
+        ctx.globalAlpha = als[j] * base * hdopp;
+        ctx.lineWidth = wds[j];
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, ha - spans[j] * 0.5, ha + spans[j] * 0.5);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineCap = "butt";
+    }
+
+    /* 盘面流丝 */
+    function drawStreams(mul) {
+      var i;
+      for (i = 0; i < streams.length; i++) {
+        var s = streams[i];
+        var rn = s.r / HR;
+        var fade = smoothstep(1.16, 1.40, rn) * (1 - smoothstep(3.05, 3.60, rn));
+        var al = s.alpha * fade * mul;
+        if (al < 0.006) continue;
+        var w = (0.045 + 0.20 / Math.pow(rn, 1.15)) * s.sp * (1 + boost * 2.4);
+        var a0 = s.a - w * 0.42;
+        var ca = Math.cos(s.a), sa = Math.sin(s.a);
+        var ca0 = Math.cos(a0), sa0 = Math.sin(a0);
+        var bx = CX + parX, by = CY + parY + s.lift;
+        var x = bx + ca * s.r, y = by + sa * s.r * s.plane;
+        var x0 = bx + ca0 * s.r, y0 = by + sa0 * s.r * s.plane;
+        /* 视界里面不画：远侧的流丝被洞挡住，近侧的盘面本来就有贴图的亮带。
+           少了这一道裁切，黑盘上会浮着一层会动的白点，像坏点 */
+        var dx = x - (CX + parX), dy = y - (CY + parY);
+        var rim = smoothstep(HR * 0.99, HR * 1.12, Math.sqrt(dx * dx + dy * dy));
+        if (rim <= 0.01) continue;
+        al *= rim;
+        var col = s.tone === 2
+          ? "226,200,172"
+          : (s.tone === 1 ? "156,198,226" : "212,228,244");
+        /* 尾巴用一根实色短线（圆头），头部一颗预烘的软光斑。
+           不再 per-stream 造渐变：视觉几乎一样，DPR2 下省掉 144 张/帧 */
+        ctx.strokeStyle = "rgba(" + col + "," + (al * 0.45).toFixed(3) + ")";
+        ctx.lineWidth = s.size;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
+        ctx.lineCap = "butt";
+        if (glowSpr) {
+          var sz = s.size * 3.4;
+          ctx.globalAlpha = Math.min(0.55, al * 1.55);
+          ctx.drawImage(glowSpr[s.tone], x - sz * 0.5, y - sz * 0.5, sz, sz);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
     /* 透镜层：每一帧先清空，再按镜头状态决定画哪几样。
        全部用 CSS 像素（画布已按 dpr 缩放），几何与 CSS 里那些 --hx/--hy 元素重合 */
     function drawLens() {
@@ -1204,6 +1429,8 @@
         build();
       },
       setBoost: function (b) { boostTarget = clamp(b, 0, 2.2); },
+      /* 视差：与 --plx/--ply 完全同一份数，光环 / 流丝 / 尘埃都靠它对齐贴图 */
+      setParallax: function (x, y) { parX = x || 0; parY = y || 0; },
       /* 外流：镜头往前推时，尘埃从视界向外掠过（越靠外越慢，出不了画）。
          这份运动是「镜头在动」的证据，比拉长拖尾更像在飞。
          负值 = 镜头被甩回去（回滚），尘埃朝洞心收拢 */
@@ -1257,6 +1484,19 @@
           p.va = va;
           if (p.r <= HR * 1.02) spawn(p, false);
         }
+
+        /* 盘面流丝：只绕不落。角速度按 r^-1.15 差速 ——
+           内圈快、外圈慢，整片盘面才有「转」的层次，而不是一张整图在旋 */
+        for (var si = 0; si < streams.length; si++) {
+          var s = streams[si];
+          var srn = Math.max(1.0, s.r / HR);
+          var sw = (0.045 + 0.20 / Math.pow(srn, 1.15)) * s.sp * (1 + boost * 2.4);
+          s.a += sw * dt;
+          /* 一点点径向呼吸：流丝不是钉在轨道上的灯珠 */
+          s.r += Math.sin(tNow * 0.11 + s.ph) * HR * 0.006 * dt;
+          if (s.r < HR * 1.18) s.r = HR * 1.18;
+          if (s.r > HR * 3.50) s.r = HR * 3.50;
+        }
       },
       draw: function (ts) {
         tNow = ts * 0.001;
@@ -1276,7 +1516,7 @@
 
           var wob = 1 + Math.sin(tNow * 0.85 * p.sp + p.ph) * 0.045;
           var r = p.r * wob * z;
-          var offX = -px * 10, offY = -py * 8 + p.lift * z;
+          var offX = parX - px * 3.0, offY = parY - py * 2.4 + p.lift * z;
           var x = CX + Math.cos(p.a) * r + offX;
           var y = CY + Math.sin(p.a) * r * p.plane + offY;
 
@@ -1293,6 +1533,12 @@
           var al = p.alpha * fade * (0.7 + boost * 0.45);
           if (al > 0.54) al = 0.54;
           if (al < 0.012) continue;
+          /* 视界里面不画：暗盘必须干净。之前靠 p.r 判，但盘面压扁后
+             屏幕上已经在洞里了，于是黑盘上浮着一层白点 */
+          var pdx = x - (CX + parX), pdy = y - (CY + parY);
+          var prim = smoothstep(HR * 0.985, HR * 1.12, Math.sqrt(pdx * pdx + pdy * pdy));
+          if (prim <= 0.01) continue;
+          al *= prim;
 
           var col = p.tone === 2
             ? "226,200,172"
@@ -1317,6 +1563,9 @@
           ctx.arc(x, y, p.size * 0.6, 0, TAU);
           ctx.fill();
         }
+
+        drawStreams(0.92);
+        drawHorizon();
 
         ctx.globalCompositeOperation = "source-over";
         drawLens();
@@ -1399,10 +1648,23 @@
       "  vec2 off = dir * (wOut * spd * (0.55 + 0.85 * n1) * (0.65 + 0.55 * u_ag));" +
       "  off += tang * (wOut * spd * 0.35 * n2 * (1.0 + u_ag * 1.5));" +
       "  off += vec2(1.0, 0.0) * (wIn * spd * (0.35 + 0.55 * n1) * (0.65 + 0.55 * u_ag));" +
+      /* v57 潮汐剪切：盘面沿切向极慢地来回错动（±0.02 rad，u_t 相位随半径走），
+         像整片气体被潮汐拧了一下又松开。幅度压在 4px 级：
+         不拆散贴图上的细丝，只让「静止」这一帧不再是一张照片。
+         另加一道双旋臂亮度波 —— 光是活的，盘面就不会读成壁纸。
+         角度不调 atan（全屏逐像素太贵）：sin2θ / cos2θ 直接用 nx,ny 展开 */
+      "  float nr = max(0.0001, length(d));" +
+      "  float nx = d.x / nr, ny = d.y / nr;" +
+      "  float tide = 0.020 * sin(u_t * 0.17 - r * 1.55);" +
+      "  off += tang * (wOut * u_hr * r * tide);" +
       "  vec2 img = (px + off - u_view.xy) / u_view.zw;" +
       "  vec3 col = texture2D(u_tex, vec2(img.x, 1.0 - img.y)).rgb;" +
       "  col *= 0.985 + 0.05 * n2 * wOut;" +
       "  col += col * (wOut * u_ag * 0.20 * (0.6 + 0.5 * n2));" +
+      "  float ph = u_t * 0.14 - r * 2.1;" +
+      "  float wave = 2.0 * nx * ny * cos(ph) - (nx * nx - ny * ny) * sin(ph);" +
+      "  float wave2 = sin(r * 3.0 - u_t * 0.23);" +
+      "  col *= 1.0 + wOut * (0.075 * wave + 0.035 * wave2);" +
       /* 多普勒增亮：迎面转来的那一侧（左侧）更亮、远离的一侧略暗，只落在吸积带上。
          这是真实黑洞盘面「一边比另一边亮」的来历，镜头离得越近越明显 */
       "  float beamSide = clamp(-d.x / (u_hr * 3.2), -1.0, 1.0);" +
@@ -1529,6 +1791,10 @@
           docEl.classList.add("gl-live");
           canvasA.classList.add("is-live");
           canvasB.classList.add("is-live");
+          /* 第一帧就画：深链直接落在作品页时没有开屏，主循环的 render 又
+             按「罩层压满」跳过，画布会一直停在清空后的黑底 —— 洞心被一块
+             黑圆盖住，整颗洞暗一半。这里不等 RAF，先把贴图铺上去 */
+          la.draw(performance.now() * 0.001, 0, cam.zoom, 0);
         }
       };
       /* base64 内嵌版优先（file:// 下引用本地图片文件会被判跨源，texImage2D 直接拒收）；
@@ -1550,6 +1816,9 @@
           canvasA.width = cw; canvasA.height = ch;
           canvasB.width = cw; canvasB.height = ch;
         }
+        /* 改尺寸会把 WebGL 缓冲清成不透明黑；先补一帧，别等下一次 render
+           （深链/静止落位时 render 可能整段跳过，黑盘会从洞里透出来） */
+        if (loaded) la.draw(performance.now() * 0.001, 0, cam.zoom, 0);
       },
       render: function (t, ag) {
         if (!ok || !loaded) return;
@@ -1687,45 +1956,53 @@
        尘埃朝洞心收拢，封面随滚动从洞里长回来、落位压实。 */
     var rushV = 0, flowV = 0;
     if (intro.state === "running") {
-      var dur = intro.mode === "out" ? INTRO_OUT_DUR : INTRO_DUR;
-      var it = clamp((ts - intro.t0) / dur, 0, 1);
-      intro.it = it;
-      if (intro.mode === "out") {
+      /* 阻尼只负责把一格格滚轮 / 一段段触控抹顺；it 的终点由输入累计量
+         决定，不自己往前跑。停手 → it 收敛到 target 就停住。 */
+      var ease = 1 - Math.pow(0.0009, dt);
+      intro.it += (intro.target - intro.it) * ease;
+      if (Math.abs(intro.target - intro.it) < 0.001) intro.it = intro.target;
+      var it = clamp(intro.it, 0, 1);
+
+      if (intro.phase === "out") {
+        /* 回（out）：作品页被拽下去、封面从洞口长回来。
+           这条轴和「进」分开 —— 进是坠进去，回是从洞里长回来，
+           不是同一段时间倒放（倒放会让黑盘在作品页后面涨到 2.3 倍）。 */
+        /* 作品页在回轴的前 36% 里让开：它先走，封面再长回来，
+           两层不会在同一块亮环上叠着。 */
         var pullT = Math.min(it / INTRO_OUT_PULL, 1);
-        /* smoothstep：起手不是全速（旧 ease-out 在 40ms 就吃掉 344px），
-           收手也不是硬停 —— 900px 有重量地被拽回来 */
         var pe2 = pullT * pullT * (3 - 2 * pullT);
-        window.scrollTo(0, Math.round(intro.y0 * (1 - pe2)));
+        var outY = Math.round(intro.y0 * (1 - pe2));
+        if (Math.abs((window.scrollY || 0) - outY) > 1) window.scrollTo(0, outY);
 
         var gt = clamp((it - 0.03) / (INTRO_OUT_GROW - 0.03), 0, 1);
         var ge2 = gt * gt * (3 - 2 * gt);
         introP = intro.p0 * (1 - ge2);
 
-        /* 被甩回去的过冲：黑洞先涨到 1.09 倍再收回原尺寸 —— 镜头有重量，
-           停下来的时候不是匀速归位，而是「甩过头、再落稳」 */
+        /* 被甩回去的过冲：黑洞先涨到 1.09 倍再收回原尺寸 */
         var upT = 1 - Math.pow(1 - clamp(it / 0.22, 0, 1), 3);
         cam.zoom = 1 + 0.09 * upT * (1 - smoothstep(0.22, 0.86, it));
-        /* 尘埃朝洞心收拢：镜头后退时，前景的星是从四周退回洞口的 */
+        cam.blot = 0; cam.beam = 0; cam.plunge = 0; cam.black = 0;
+
         flowV = -0.5 * (1 - smoothstep(0, 0.6, it));
 
-        /* 回滚的那一下也是「镜头在动」：边缘一记暗闪、0.26 秒退净。
-           和吐出同步，所以读起来是被甩回顶上，而不是页面自己在滑 */
+        /* 回滚的暗闪：跟着「被甩回顶上」走，不单独炸一下 */
         var outT = clamp(it / 0.40, 0, 1);
         rushV = smoothstep(0, 0.18, outT) * (1 - smoothstep(0.18, 0.86, outT)) * 0.55;
 
-        /* 光子环：不再在 70ms 就炸一下 —— 那一刻作品页还在屏上，环会浮在
-           卡片前面，像一颗肥皂泡。现在环跟着「封面长大」走：等封面过了
-           四成、作品页已经让开，环才在洞口亮起来，收在封面落位前。
-           环的尺寸吃 --zoom，封面还小的时候它只会比封面大，读作气泡。 */
+        /* 光子环跟着封面长大走，等作品页已经让开才亮 */
         setFlare(ge2 < 0.50
           ? smoothstep(0, 0.45, ge2)
           : 1 - smoothstep(0.55, 0.98, ge2));
 
-        /* 封面铺满的那一帧，内容再压一下 —— 给整趟演出一个落点 */
         if (!intro.landed && introP <= 0.03) { intro.landed = 1; landHero(); }
 
-        if (it >= 1) {
-          intro.state = "done";
+        if (it >= 0.98 && intro.target >= 0.98) {
+          /* 回到首屏：尾部早一点收，滚轮少一格也能落回导航 */
+          intro.state = "idle";
+          intro.phase = "in";
+          intro.it = 0;
+          intro.target = 0;
+          intro.pageOn = 0;
           introP = -1;
           camReset();
           setFlare(0);
@@ -1734,11 +2011,44 @@
           field.calm();
           docEl.classList.remove("intro-run");
           docEl.classList.remove("intro-in");
-          if (dockEl) {
-            dockEl.classList.add("pill-anim");
-          }
+          intro.chromeHidden = 0;
+          if (dockEl) dockEl.classList.add("pill-anim");
+        } else if (it <= 0.005 && intro.target <= 0.005) {
+          /* 又滚回作品页：停在作品页顶上，交还滚动 */
+          intro.state = "done";
+          intro.phase = "in";
+          intro.it = 1;
+          intro.target = 1;
+          intro.pageOn = 1;
+          introP = -1;
+          camReset();
+          setFlare(0);
+          window.scrollTo(0, Math.round(intro.y0));
+          vel = 0;
+          field.calm();
+          docEl.classList.remove("intro-run");
+          docEl.classList.remove("intro-in");
+          intro.chromeHidden = 0;
+          if (dockEl) dockEl.classList.add("pill-anim");
         }
       } else {
+        /* 进（in）：首屏被吸进视界，作品页从黑里揭出来。
+           页面只在 BLACK 之前钉首屏、之后钉作品页；换页藏在全黑里。
+           往回滚时，如果作品页已经翻上来，输入那边会先切到回（out）轴，
+           不会把这条「坠入」倒着放。 */
+        if (it >= INTRO_BLACK) intro.pageOn = 1;
+        var py = intro.pageOn ? vh : 0;
+        if (Math.abs((window.scrollY || 0) - py) > 1) window.scrollTo(0, py);
+        if (it <= 0.001) intro.pageOn = 0;
+
+        /* 页眉 / 导轨：镜头一开始就往后退，等黑盘扫过来时已经不在。
+           这里按 it 的门限切类，不按时间；反向滚回去会自动长回来。 */
+        var hideChrome = it > 0.20 && it < 0.985;
+        if (hideChrome !== (intro.chromeHidden === 1)) {
+          intro.chromeHidden = hideChrome ? 1 : 0;
+          docEl.classList.toggle("intro-in", hideChrome);
+        }
+
         /* 封面落进视界的进度：起手一小段几乎不动（先让镜头动），随后一路加速 */
         introP = trackS(it, [
           [0, 0], [0.05, 0.004], [0.16, 0.03], [0.28, 0.10], [0.40, 0.24], [0.50, 0.44],
@@ -1756,7 +2066,7 @@
         var za = smoothstep(0, 0.10, it) * 0.035;
         var zb = Math.pow(clamp((it - 0.08) / (INTRO_PLUNGE - 0.08), 0, 1), 2.0) * 1.15;
         /* 末段（PLUNGE→BLACK）用 Hermite 接上 zb 的收尾斜率。
-           旧版 zc 是 τ^1.7：在 1240ms 处速度从 4.26/it 直接掉到 0 ——
+           旧版 zc 是 τ^1.7：在折点处速度从 4.26/it 直接掉到 0 ——
            坠落刚要开始，镜头先「顿」一下再重新加速，这是整段最硬的一处折线。
            现在起点斜率 = zb 在 PLUNGE 的斜率（0.596/τ），终点保留原曲线的收尾速度，
            全程只加速、不顿。 */
@@ -1772,27 +2082,19 @@
         cam.zoom = (1 + za + zb + zc + zPlunge) * (1 - zBack) + zBack;
         /* 视界遮挡从洞心向外铺开（封面落进去的部分从这里熄灭） */
         cam.blot = smoothstep(0.02, 0.30, it);
-        /* 多普勒增亮：随镜头推进出现（左半边先亮），一路亮到被黑吞掉之前 ——
-           旧版从 PLUNGE 就开始收干，坠落段盘面反而变暗，像画面在关灯 */
+        /* 多普勒增亮：随镜头推进出现（左半边先亮），一路亮到被黑吞掉之前 */
         cam.beam = smoothstep(0.06, 0.56, it) *
           (1 - smoothstep(INTRO_BLACK - 0.045, INTRO_BLACK, it));
-        /* 全黑的退场：先按住约 40ms，再用 smoothstep 揭开。
-           旧版 pow(1-x,1.5) 起手斜率 -1.5，黑刚铺满就立刻往下掉；同时正文
-           还挂着一条 opacity 0→1 的入场 —— 两层 fade 叠在一起，读起来是
-           「页面淡进来」，不是「黑暗退开」。现在黑自己负责揭出，起手与收手
-           都为零速度，正文不再另做淡入。
-           v52.1：BLACK→REVEAL 这段「全黑」必须由这层黑自己按住 ——
-           黑盘在 BLACK 已经归零（为了修揭出尾段回黑），如果这层也从 REVEAL
-           才亮，中间会露出作品页 + 背后的吸积盘，闪 60ms 再黑回去。 */
+        /* 全黑的退场：BLACK→REVEAL 由这层黑自己按住，再用 smoothstep 揭开。
+           黑盘在 BLACK 已经归零，这一段如果没有黑罩就会露出作品页 + 吸积盘。 */
         var bx = clamp((it - INTRO_REVEAL) / (0.985 - INTRO_REVEAL), 0, 1);
         cam.black = it < INTRO_BLACK ? 0 :
           (it < INTRO_REVEAL ? 1 : 1 - bx * bx * (3 - 2 * bx));
 
-        /* 封面越过地平线：光子环烧一下，只放一次 */
+        /* 封面越过地平线：光子环烧一下，只放一次；滚回起手段再重置，
+           下一次往下滚还会再烧。 */
+        if (it < 0.30) { intro.sear = 0; intro.gulped = 0; }
         if (!intro.sear && introP >= 0.5) intro.sear = ts;
-        /* 内容压到视界口的那一记：视界吃涨一下
-           （kick 同时驱动贴图 / 实边 / 热环的 scale；不再另弹一道冲击环 ——
-           坠入时掠过画面的那圈亮环已经把「事件」说完了，两个环会打架） */
         if (!intro.gulped && introP >= 0.5) { intro.gulped = 1; kickHole(0.9); }
         var sear = 0;
         if (intro.sear) {
@@ -1801,29 +2103,54 @@
         }
         setFlare(sear * 0.5);
 
-        /* 尘埃向外掠过：镜头在飞（坠入时不是收住，而是换挡 —— 前半段是
-           「镜头向前推」的外流，坠入段再叠一档「视界掠过」的外流。
-           速度仍压在 0.6–0.7：再快就是超空间那套星轨，不是飞向 Gargantua */
+        /* 尘埃向外掠过：前半段是「镜头向前推」的外流，坠入段再叠一档「视界掠过」 */
         flowV = clamp((it - 0.10) / 0.5, 0, 1) *
           (1 - smoothstep(INTRO_PLUNGE, INTRO_PLUNGE + 0.05, it)) * 0.6 +
           cam.plunge * 0.62;
 
-        if (it < INTRO_BLACK) {
-          if (window.scrollY) window.scrollTo(0, 0);
-        } else {
-          /* 全黑之后才换页：作品页是在「视界里面」被揭出来的，不是从下面滚上来的 */
-          if (window.scrollY !== vh) window.scrollTo(0, vh);
-          if (it >= INTRO_REVEAL && !intro.arrived) { intro.arrived = 1; arriveWorks(); }
+        /* 作品页的落位只在「揭出」那一段挂一次；滚回去先摘掉，
+           否则下一次往下滚时正文还停在动画的最后一帧。 */
+        if (it >= INTRO_REVEAL && !intro.arrived) {
+          intro.arrived = 1;
+          arriveWorks();
+        } else if (it < INTRO_REVEAL - 0.02 && intro.arrived) {
+          intro.arrived = 0;
+          clearArrive();
         }
-        if (it >= 1) {
+
+        /* 两端收场：it 真正到 0 / 1 才交还滚动，半路停住就是停在半路 */
+        if (it >= 0.995 && intro.target >= 0.995) {
           intro.state = "done";
+          intro.phase = "in";
+          intro.it = 1;
+          intro.target = 1;
+          intro.pageOn = 1;
           introP = -1;
           camReset();
+          setFlare(0);
           window.scrollTo(0, vh);
           vel = 0;
           field.calm();
           docEl.classList.remove("intro-run");
           docEl.classList.remove("intro-in");
+          intro.chromeHidden = 0;
+          if (dockEl) dockEl.classList.add("pill-anim");
+        } else if (it <= 0.005 && intro.target <= 0.005) {
+          intro.state = "idle";
+          intro.phase = "in";
+          intro.it = 0;
+          intro.target = 0;
+          intro.pageOn = 0;
+          introP = -1;
+          camReset();
+          setFlare(0);
+          window.scrollTo(0, 0);
+          vel = 0;
+          field.calm();
+          docEl.classList.remove("intro-run");
+          docEl.classList.remove("intro-in");
+          intro.chromeHidden = 0;
+          if (dockEl) dockEl.classList.add("pill-anim");
         }
       }
     }
@@ -1838,7 +2165,7 @@
     lastY = y;
     vel = vel * 0.86 + Math.min(Math.abs(dv), vh * 0.5) * 0.14;
 
-    if (!reduceMotion && stage) renderFree(y, intro.state === "running" && intro.mode === "in" ? introP : -1);
+    if (!reduceMotion && stage) renderFree(y, intro.state === "running" ? introP : -1);
     /* 减少动态效果时首屏不钉住也不吸，但罩层照旧：滚过一屏后整页退进深底，
        否则答疑的字会压在光子环上（子页没有场景栈，这里不掺和） */
     else if (reduceMotion && stage && veilEl) {
@@ -1946,73 +2273,120 @@
     });
   }
 
-  function introReady() {
-    return intro.state === "idle" && !reduceMotion && stage && (window.scrollY || 0) <= 1;
+  /* ---------- 首屏 → 作品页的滚动过渡 ----------
+     没有计时器：滚轮 / 触屏 / 翻页键把 target 往前推，rAF 只做一点阻尼。
+     滚多少走多少，停手就停在半路，反向滚就倒着退。 */
+  function flowLocked() {
+    return reduceMotion || !stage;
   }
 
-  function startIntro() {
-    if (!introReady()) return;
+  function beginIn() {
+    if (flowLocked()) return;
     intro.state = "running";
-    intro.mode = "in";
-    intro.t0 = performance.now();
+    intro.phase = "in";
     intro.it = 0;
-    intro.y0 = window.scrollY || 0;
+    intro.target = 0;
+    intro.pageOn = 0;
     intro.landed = 0;
     intro.sear = 0;
     intro.gulped = 0;
     intro.arrived = 0;
+    intro.chromeHidden = 0;
     camReset();
     setFlare(0);
     holdHero();
     if (heroInner) heroInner.classList.remove("is-landed");
     clearArrive();
-    /* 演出期间页眉下沿的发丝（--sp）还没有意义，露一小截像没画完，先收掉 */
     docEl.classList.add("intro-run");
-    /* 只给「进」加：页眉先留 400ms，再用 420ms 淡出（不是 0 帧就消失），
-       在坠入（930ms）之前退干净 —— 不然黑盘扫过来时，页眉还亮在黑洞上面，
-       像 UI 浮在镜头前面没被吞。回滚（out）不加，页眉整段都在。 */
-    docEl.classList.add("intro-in");
-    /* 起手只给一下反馈：滚轮刚动，视界先亮、尘埃被带起来，镜头随即开始推近。
-       不再弹冲击环 —— 视界不是被敲了一下的水面，它只是开始吃 */
+    docEl.classList.remove("intro-in");
+    window.scrollTo(0, 0);
     kickHole(0.35);
   }
 
-  /* 回：只有「已经在封面被吸走之后」才成立，触发区是作品页那一屏附近。
-     从答疑往上滚时先把那 120px 交还浏览器，进到这一带再交给时间轴 */
-  function introReadyOut() {
-    if (intro.state !== "done" || reduceMotion || !stage) return false;
-    var y = window.scrollY || 0;
-    return y >= vh * 0.85 && y <= vh * 1.02;
-  }
-
-  function startIntroOut() {
-    if (!introReadyOut()) return;
+  function beginOut() {
+    if (flowLocked()) return;
+    /* 触发区是作品页顶上那一屏：y0 可能不是整 900，p0 跟着走，
+       封面从当前已经被吸进去多少的位置开始长回来。 */
+    var y0 = clamp(window.scrollY || 0, 0, vh);
     intro.state = "running";
-    intro.mode = "out";
-    intro.t0 = performance.now();
-    intro.y0 = window.scrollY || 0;
-    intro.p0 = clamp(intro.y0 / vh, 0, 1);
+    intro.phase = "out";
+    intro.it = 0;
+    intro.target = 0;
+    intro.y0 = y0;
+    intro.p0 = clamp(y0 / vh, 0, 1);
+    intro.pageOn = 1;
     intro.landed = 0;
-    intro.sear = 1;
+    intro.sear = 0;
+    intro.gulped = 0;
+    intro.arrived = 1;
+    intro.chromeHidden = 0;
     camReset();
     setFlare(0);
     holdHero();
     if (heroInner) heroInner.classList.remove("is-landed");
     clearArrive();
     docEl.classList.add("intro-run");
-    /* 一记「吐」的起手：视界收一圈光，镜头被甩回顶上，封面跟着长出来。
-       粒子只轻轻带一下 —— 以前那记 burst 会把整屏甩满白划痕 */
-    kickHole(0.3);
-    /* 演出中 Dock 由「作品」换回「首页」时会闪一下，先摘掉胶囊的过渡，
-       让它直接落位；收场再装回去 */
+    docEl.classList.remove("intro-in");
+    window.scrollTo(0, y0);
+    /* 回滚时 Dock 由「作品」换回「首页」会闪一下，先摘掉胶囊过渡 */
     if (dockEl && dockEl.classList.contains("pill-anim")) dockEl.classList.remove("pill-anim");
+    kickHole(0.3);
+  }
+
+  /* 作品页已经翻上来（it 过了 BLACK）时往回滚：不再倒放「坠入」，
+     直接把状态收在作品页，再从回（out）轴开始。 */
+  function enterOutFromIn() {
+    if (Math.abs((window.scrollY || 0) - vh) > 1) window.scrollTo(0, vh);
+    beginOut();
+  }
+
+  function addFlow(px) {
+    if (intro.state !== "running") return;
+    var scrub = intro.phase === "out" ? INTRO_SCRUB_OUT : INTRO_SCRUB;
+    var amt = px / (vh * scrub);
+    /* 回轴的 0 是作品页、1 是首屏：滚轮向上（负）应该把 it 往前推 */
+    if (intro.phase === "out") amt = -amt;
+    intro.target = clamp(intro.target + amt, 0, 1);
+  }
+
+  function nudgeFlow(amount) {
+    if (intro.state !== "running") return;
+    if (intro.phase === "out") amount = -amount;
+    intro.target = clamp(intro.target + amount, 0, 1);
+  }
+
+  /* 滚轮 / 触控的统一分流：返回 true 表示这次输入被过渡吃掉。
+     进轴：向下推 it；回轴：向上推 it。作品页已经翻上来时向上滚，
+     先切到回轴，不把「坠入」倒放。 */
+  function flowInput(px) {
+    if (intro.state === "running") {
+      if (intro.phase === "in" && px < 0 && intro.pageOn) enterOutFromIn();
+      addFlow(px);
+      return true;
+    }
+    var y = window.scrollY || 0;
+    if (px > 0 && intro.state === "idle" && y <= 1) {
+      beginIn();
+      addFlow(px);
+      return true;
+    }
+    if (px < 0 && intro.state === "done" && y >= vh * 0.85 && y <= vh * 1.02) {
+      beginOut();
+      addFlow(px);
+      return true;
+    }
+    return false;
   }
 
   function jumpTo(i) {
     i = clamp(i, 0, N - 1);
-    /* 开屏演到一半被点了导航：直接收场，把控制权交给滚动 */
+    /* 过渡到一半被点了导航：直接收场，把控制权交给滚动 */
     if (intro.state === "running") {
-      intro.state = "done";
+      intro.state = i > 0 ? "done" : "idle";
+      intro.phase = "in";
+      intro.it = i > 0 ? 1 : 0;
+      intro.target = intro.it;
+      intro.pageOn = i > 0 ? 1 : 0;
       introP = -1;
       camReset();
       clearArrive();
@@ -2056,23 +2430,25 @@
     jumpTo(idx);
   });
 
-  /* ================= 开屏的输入接管 =================
-     只在 idle 且是「往下」的第一下拦下来；演出进行中把滚轮 / 触屏 / 翻页键
-     全部按住，免得手快的人把时间轴拖花。演完什么都不拦，滚动完全交还浏览器。 */
-  (function bindIntro() {
-    if (!stage || reduceMotion) return;
+  /* ================= 首屏过渡的输入接管 =================
+     滚轮 / 触屏 / 翻页键不再「触发一段动画」，而是把 it 往前推：
+     一格滚轮走一点，停手就停，反向滚就倒着退。过渡期间页面钉住，
+     it 到 0 / 1 才把滚动交还浏览器。 */
+  (function bindFlow() {
+    if (!stage || reduceMotion || SIGNAL_GATE) return;
+
+    function wheelPx(ev) {
+      var d = ev.deltaY;
+      if (ev.deltaMode === 1) d *= 16;
+      else if (ev.deltaMode === 2) d *= vh;
+      return d;
+    }
 
     window.addEventListener("wheel", function (ev) {
-      if (intro.state === "running") { if (ev.cancelable) ev.preventDefault(); return; }
-      if (introReady() && ev.deltaY > 0) {
-        if (ev.cancelable) ev.preventDefault();
-        startIntro();
-        return;
-      }
-      if (introReadyOut() && ev.deltaY < 0) {
-        if (ev.cancelable) ev.preventDefault();
-        startIntroOut();
-      }
+      if (reduceMotion) return;
+      var d = wheelPx(ev);
+      if (!d) return;
+      if (flowInput(d) && ev.cancelable) ev.preventDefault();
     }, { passive: false });
 
     var touchY = null;
@@ -2080,16 +2456,12 @@
       touchY = ev.touches && ev.touches[0] ? ev.touches[0].clientY : null;
     }, { passive: true });
     window.addEventListener("touchmove", function (ev) {
-      if (intro.state === "running") { if (ev.cancelable) ev.preventDefault(); return; }
-      if (touchY == null || !ev.touches || !ev.touches[0]) return;
-      var dy = touchY - ev.touches[0].clientY;
-      if (dy > 8 && introReady()) {
-        if (ev.cancelable) ev.preventDefault();
-        startIntro();
-      } else if (dy < -8 && introReadyOut()) {
-        if (ev.cancelable) ev.preventDefault();
-        startIntroOut();
-      }
+      if (reduceMotion || touchY == null || !ev.touches || !ev.touches[0]) return;
+      var nowY = ev.touches[0].clientY;
+      var dy = touchY - nowY;
+      touchY = nowY;
+      if (intro.state !== "running" && Math.abs(dy) <= 8) return;
+      if (flowInput(dy * 1.4) && ev.cancelable) ev.preventDefault();
     }, { passive: false });
 
     window.addEventListener("keydown", function (ev) {
@@ -2101,17 +2473,24 @@
         (k === " " && !ev.shiftKey);
       var upKey = k === "ArrowUp" || k === "PageUp" || (k === " " && ev.shiftKey);
       if (intro.state === "running") {
-        if (downKey || upKey || k === "Home") ev.preventDefault();
+        if (downKey || upKey || k === "Home" || k === "End") ev.preventDefault();
+        if (downKey) nudgeFlow(0.12);
+        else if (upKey) nudgeFlow(-0.12);
+        else if (k === "Home") intro.target = intro.phase === "out" ? 1 : 0;
+        else if (k === "End") intro.target = intro.phase === "out" ? 0 : 1;
         return;
       }
-      if (introReady() && downKey) {
+      var y = window.scrollY || 0;
+      if (downKey && intro.state === "idle" && y <= 1) {
         ev.preventDefault();
-        startIntro();
+        beginIn();
+        nudgeFlow(0.12);
         return;
       }
-      if (introReadyOut() && upKey) {
+      if (upKey && intro.state === "done" && y >= vh * 0.85 && y <= vh * 1.02) {
         ev.preventDefault();
-        startIntroOut();
+        beginOut();
+        nudgeFlow(-0.12);
       }
     });
   })();
@@ -2302,6 +2681,8 @@
          视差必须两边一起动，否则复刻层会比贴图偏几像素、露出一圈缝 */
       docEl.style.setProperty("--plx", cx.toFixed(2) + "px");
       docEl.style.setProperty("--ply", cy.toFixed(2) + "px");
+      /* 画布光环与流丝不在 DOM 里，吃不到 CSS 变量，单独推一份 */
+      field.setParallax(cx, cy);
     }
     function tick() {
       cx += (tx - cx) * 0.05;

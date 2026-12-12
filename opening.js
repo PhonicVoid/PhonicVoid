@@ -29,6 +29,7 @@
   var veilEl = document.querySelector(".void-veil");
   var heroScene = document.querySelector(".scene--hero");
   var heroBody = heroScene ? heroScene.querySelector(".scene-body") : null;
+  var heroTitle = document.querySelector(".hero-slogan");
   var worksScene = document.querySelector(".scene--work");
   var worksFoot = document.querySelector(".works-foot");
   var faqScene = document.querySelector(".scene--faq");
@@ -186,6 +187,17 @@
     }
   }
 
+  /* script.js 的旧退场会给标题写死内联 opacity/去渐变（离开首屏时变灰）。
+     回滚时首屏要立回原样，这层旧样式必须擦掉，否则幕布揭开的是灰标题。 */
+  function clearTitleAway() {
+    if (!heroTitle) return;
+    if (heroTitle.style.opacity !== "") heroTitle.style.opacity = "";
+    if (heroTitle.style.transform !== "") heroTitle.style.transform = "";
+    if (heroTitle.style.backgroundImage !== "") heroTitle.style.backgroundImage = "";
+    if (heroTitle.style.backgroundClip !== "") heroTitle.style.backgroundClip = "";
+    if (heroTitle.style.webkitBackgroundClip !== "") heroTitle.style.webkitBackgroundClip = "";
+  }
+
   /* ---------- 静态复位 / 落位 ---------- */
   function resetHero() {
     for (var i = 0; i < heroGlyphs.length; i++) {
@@ -208,6 +220,7 @@
       heroBody.style.maskImage = "";
       heroBody.style.webkitMaskImage = "";
     }
+    clearTitleAway();
     root.style.setProperty("--tmask", "0");
   }
 
@@ -734,6 +747,8 @@
     }
     if (heroScene) heroScene.style.visibility = "visible";
     if (heroBody) heroBody.style.opacity = ink > 0.995 ? "1" : "0";
+    /* script.js 的旧退场每帧都可能把标题压灰，这里每帧擦一次（写在它之后） */
+    clearTitleAway();
     /* 实底铺满后，把作品页以外的正文整段藏掉：首屏是 fixed 透明层，
        正文留在下面会从首屏的字缝里透出来（滚深时 FAQ / 关于会叠字）。
        此刻那块已经被幕布的裙边盖住，所以这一下是看不见的。 */

@@ -2343,6 +2343,23 @@ html.tidal-active .scene--work::after {
   pointer-events: none;
   background: rgba(5, 5, 7, var(--works-bg, 0));
 }
+/* 回滚时跟着幕布上沿下落的黑底（opening.js 建、只在回滚期间显示）：
+   盖住幕布上沿以下的正文，免得滚深后 FAQ 从幕布上方露出来和首屏叠字。
+   200vh 是为了幕布上沿在视口上方时也能一直盖到屏幕底部。 */
+.return-skirt {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 200vh;
+  z-index: 2;
+  display: none;
+  pointer-events: none;
+  background: rgba(5, 5, 7, var(--works-bg, 0));
+}
+/* 回滚后半程（幕布已压成实底）把作品页以外的正文藏掉：
+   首屏是 fixed 透明层，FAQ / 关于留在下面会从字缝里透出来 */
+html.tidal-return .scene:not(.scene--hero):not(.scene--work) { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .tidal-field { display: none; }

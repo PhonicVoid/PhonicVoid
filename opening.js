@@ -33,6 +33,16 @@
   var worksFoot = document.querySelector(".works-foot");
   var faqScene = document.querySelector(".scene--faq");
   var footerScene = document.querySelector(".scene--footer");
+  /* 回滚幕布的「裙边」：作品页只有一屏高，滚深了再回滚时它上面会让出
+     一段文档区，后面的 FAQ 会从幕布上方露出来、和 fixed 的首屏叠字。
+     这是一块跟着幕布上沿走的黑底，盖住首屏以下的正文，只让幕布上沿
+     以上的首屏露出来。 */
+  var skirt = document.createElement("div");
+  skirt.className = "return-skirt";
+  skirt.setAttribute("aria-hidden", "true");
+  /* 必须挂进 main：main 自成层叠上下文，挂到 .void-stage 上会盖住作品页 */
+  (document.querySelector(".void-stage main") ||
+    document.querySelector(".void-stage") || document.body).appendChild(skirt);
 
   var W = 1, H = 1, DPR = 1;
   var p = 0, target = 0, state = "idle";   /* idle | free | running | done */
@@ -270,6 +280,9 @@
        进场半途上滚是折返：p 还没到作品页，首屏正被吸到一半，
        这里如果也把首屏瞬间立正，上半屏会跳一下 —— 折返仍走旧的反放曲线。 */
     returning = to < 0.5 && from > 0.9;
+    if (skirt) skirt.style.display = returning ? "block" : "none";
+    /* 折返回作品页时把正文放回来；回滚要等幕布压成实底后再藏（见 applyReturn） */
+    if (!returning) root.classList.remove("tidal-return");
     if (returning) {
       /* 回滚开演前先把首屏立回原位：它要当幕布后面的那一页。
          首屏本体先按住不显示（作品页还没压成实底，提前露会透字），
@@ -277,6 +290,7 @@
       /* 记下作品页此刻在视口里的位置：用户往下拖了 300px 才滚回来时，
          幕布要多落这 300px 才能真正退出屏幕，不然会停在半空再切页。 */
       returnFrom = worksScene ? worksScene.getBoundingClientRect().top : 0;
+      if (skirt) skirt.style.top = returnFrom.toFixed(2) + "px";
       resetHero();
       resetWorks();
       if (heroBody) heroBody.style.opacity = "0";
@@ -508,6 +522,9 @@
     }
     /* 终态补完再退出回滚模式：上面的 apply(0) 还要按幕布落完的位置收尾 */
     returning = false;
+    if (skirt) skirt.style.display = "none";
+    /* 首屏已经落位（页面在 y=0），正文在视口下方，这时放回来不会闪 */
+    root.classList.remove("tidal-return");
   }
 
   /* ---------- 主循环 ---------- */
@@ -709,11 +726,18 @@
       var span = Math.max(H + 60, H + 60 - returnFrom);
       worksScene.style.transform =
         "translate3d(0," + (slide * span).toFixed(2) + "px,0)";
+      /* 裙边跟着幕布上沿走：幕布落多少，它就盖到哪儿，后面露出的
+         首屏是干净的，不会有正文从幕布上方透出来 */
+      if (skirt) skirt.style.top = (returnFrom + slide * span).toFixed(2) + "px";
       worksScene.style.opacity = r > 0.96 ? (1 - sstep(0.96, 1, r)).toFixed(3) : "1";
       worksScene.style.filter = "";
     }
     if (heroScene) heroScene.style.visibility = "visible";
     if (heroBody) heroBody.style.opacity = ink > 0.995 ? "1" : "0";
+    /* 实底铺满后，把作品页以外的正文整段藏掉：首屏是 fixed 透明层，
+       正文留在下面会从首屏的字缝里透出来（滚深时 FAQ / 关于会叠字）。
+       此刻那块已经被幕布的裙边盖住，所以这一下是看不见的。 */
+    if (ink > 0.995) root.classList.add("tidal-return");
     window.__PV_TIDAL_P = v;
     /* 幕布落过大半时导航就翻回「首页」，别等落位那一下才跳 */
     syncNav(r > 0.5 ? 0 : 1);

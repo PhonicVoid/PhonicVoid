@@ -874,20 +874,22 @@
     ctx.fill();
 
     /* 光子球回波不再画一条同心细线：两条线并排就是“描边” */
-    /* 实边：芯锐、外柔，亮度沿角度走多普勒 */
+    /* 实边：芯锐、外柔，亮度沿角度走多普勒。
+       半径必须压在静止时那圈实边上（就是 hr）：1.042 会落在实边与外侧光晕
+       之间的暗缝里，屏幕上看就是洞外又多出一圈细圆。 */
     ctx.strokeStyle = tidalRingGrad(hx, hy, 0.16 * vis, t);
     ctx.lineWidth = 3.2;
-    tidalRingPath(hx, hy, hr * 1.042, t);
+    tidalRingPath(hx, hy, hr * 1.0, t);
     ctx.stroke();
     ctx.strokeStyle = tidalRingGrad(hx, hy, 0.60 * vis, t);
     ctx.lineWidth = 0.95;
-    tidalRingPath(hx, hy, hr * 1.042, t);
+    tidalRingPath(hx, hy, hr * 1.0, t);
     ctx.stroke();
 
     /* 热点：过渡里比静止时走得快一点，读成“被搅起来的一勺物质” */
     var ha = 2.1 + t * 0.32;
     var hdopp = 0.30 + 0.70 * Math.max(0, Math.cos((ha - 3.40) * 1.30));
-    var hR = hr * 1.042;
+    var hR = hr * 1.0;
     var hpx = hx + Math.cos(ha) * hR, hpy = hy + Math.sin(ha) * hR;
     var hg = ctx.createRadialGradient(hpx, hpy, 0, hpx, hpy, hR * 0.11);
     hg.addColorStop(0, "rgba(232,247,255," + (0.34 * vis * hdopp).toFixed(3) + ")");

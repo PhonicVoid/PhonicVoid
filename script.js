@@ -1941,6 +1941,17 @@
     if (!running) return;
     rafId = requestAnimationFrame(loop);
 
+    /* 潮汐过场（首屏 ↔ 作品页）整屏由 opening.js 接管：
+       这一层如果在同一帧里再写一遍首屏样式、再画两张 GL，
+       等于每帧做两套；2.5K / 1.5x 下过场会被压到 30fps 附近。
+       这里让位，恢复时 qReady=false 直接对齐当前滚动位置，不补追赶动画。 */
+    if (window.__TIDAL_ACTIVE) {
+      lastTs = ts;
+      lastY = window.scrollY || 0;
+      qReady = false;
+      return;
+    }
+
     var dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 1 / 60;
     lastTs = ts;
 

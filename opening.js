@@ -9,6 +9,11 @@
      视线始终在黑洞上，没有被一块黑幕盖住。
 
    驱动仍然只有滚动量：滚多少走多少，停手停在半路，反向滚原路退回。
+
+   v57 回滚单独一套：作品页是一块实底幕布，往上滚时整块往下落，
+   把已经立回原位的首屏逐段揭开。不再把吸入曲线倒着播 ——
+   反着吸会把标题拧成一团，而且 p>.5 那半程首屏是全隐的，
+   中段会露一大块只剩洞的空屏。回滚时长也压到 0.62s，滚一下就走。
    ================================================================ */
 (function () {
   "use strict";
@@ -33,6 +38,9 @@
   var p = 0, target = 0, state = "idle";   /* idle | free | running | done */
   var active = false, raf = 0, last = 0;
   var FLIP_MS = 1900;
+  var RETURN_MS = 620;                     /* 回滚：一滚就走完，不再陪着进场的 1.9s */
+  var returning = false;                   /* 这一次 flip 是不是「回首页」 */
+  var returnFrom = 0;                      /* 回滚起手时作品页离视口顶多远（滚深了就多落一段） */
   var flip = null;
   var hole = { x: 0, y: 0, r: 0 };
 
@@ -258,6 +266,24 @@
   function startFlip(to) {
     var from = p;
     target = to;
+    /* 只有「作品页已经落位、往上滚」才走新的幕布回滚。
+       进场半途上滚是折返：p 还没到作品页，首屏正被吸到一半，
+       这里如果也把首屏瞬间立正，上半屏会跳一下 —— 折返仍走旧的反放曲线。 */
+    returning = to < 0.5 && from > 0.9;
+    if (returning) {
+      /* 回滚开演前先把首屏立回原位：它要当幕布后面的那一页。
+         首屏本体先按住不显示（作品页还没压成实底，提前露会透字），
+         applyReturn 里等实底铺满再把整块交出来。 */
+      /* 记下作品页此刻在视口里的位置：用户往下拖了 300px 才滚回来时，
+         幕布要多落这 300px 才能真正退出屏幕，不然会停在半空再切页。 */
+      returnFrom = worksScene ? worksScene.getBoundingClientRect().top : 0;
+      resetHero();
+      resetWorks();
+      if (heroBody) heroBody.style.opacity = "0";
+      if (heroScene) heroScene.style.visibility = "visible";
+      root.style.setProperty("--tmask", "0");
+      root.style.setProperty("--works-bg", "0");
+    }
     if (Math.abs(to - from) < 0.0005) {
       flip = null;
       p = to;
@@ -268,13 +294,17 @@
       from: from,
       to: to,
       start: performance.now(),
-      dur: FLIP_MS * Math.max(0.35, Math.abs(to - from))
+      /* 回滚走自己的时长，且不按整段行程等比拉长：从作品页退回永远是
+         一次干脆的落页，不是一条慢慢倒放的入场曲线 */
+      dur: (returning ? RETURN_MS : FLIP_MS) *
+        Math.max(returning ? 0.62 : 0.35, Math.abs(to - from))
     };
     last = 0;
     if (!raf) raf = requestAnimationFrame(tick);
   }
 
   var pendingFlow = 0;
+  var upIntentAt = 0;   /* 最近一次「往上滚」的手势时间，给 scroll 兜底用 */
   function flow(px, immediate) {
     if (state === "running") {
       if (px > 0) {
@@ -285,12 +315,17 @@
       return true;
     }
     var y = yNow();
+    if (state === "done" && px < 0) upIntentAt = performance.now();
     if (state === "idle" && y <= 1) {
       if (px > 0) {
         pendingFlow += px;
         if (!immediate && pendingFlow < 12) return true;
         pendingFlow = 0;
         state = "running"; p = 0;
+        returning = false;
+        /* 先把作品页摆到屏幕下方（p=0 的初始态），再跳到它的滚动位：
+           反过来的话，scrollTo 那一帧作品页还停在原位，会闪一整屏作品 */
+        apply(0);
         setActive(true); setPage(true);
         startFlip(1);
         return true;
@@ -298,13 +333,19 @@
       pendingFlow = 0;
       return false;
     }
-    if (state === "done" && y >= H * 0.85 && y <= H * 1.08) {
+    /* 作品页只挡一屏：只要它还占着大半个视口（滚深不超过 1.55 屏），
+       往上滚一格就回首页。以前卡在 1.08 屏，稍微往下拖一点就得先滚回顶、
+       再补一格才动 —— 手感上就是「没有一滚就回」。 */
+    if (state === "done" && y >= H * 0.85 && y <= H * 1.55) {
       if (px < 0) {
         pendingFlow += px;
         if (!immediate && pendingFlow > -12) return true;
         pendingFlow = 0;
+        upIntentAt = 0;
         state = "running"; p = 1;
-        setActive(true); setPage(true);
+        /* 不把滚动位强行拉回作品页顶：用户多滚了 200px，就先让幕布
+           从这 200px 的位置接着往下落，画面不会先「啪」地跳回顶部 */
+        setActive(true);
         startFlip(0);
         return true;
       }
@@ -363,7 +404,7 @@
       flow(1, true);
       return;
     }
-    if (state === "done" && y >= H * 0.85 && y <= H * 1.08 && (upKey || home)) {
+    if (state === "done" && y >= H * 0.85 && y <= H * 1.55 && (upKey || home)) {
       ev.preventDefault();
       if (home) { finish(0); return; }
       flow(-1, true);
@@ -372,6 +413,16 @@
 
   window.addEventListener("scroll", function () {
     if (state !== "running") syncIdle();
+    /* 深一点的地方往上滚：先让页面自己滚，滚进作品页这一屏（1.55 屏内）
+       就当场接上回滚，不用再补一格。滚轮手势 260ms 内算同一次。 */
+    if (state === "done" && upIntentAt &&
+        performance.now() - upIntentAt < 260 &&
+        yNow() >= H * 0.85 && yNow() <= H * 1.55 - 4) {
+      upIntentAt = 0;
+      state = "running"; p = 1;
+      setActive(true);
+      startFlip(0);
+    }
   }, { passive: true });
 
   /* ---------- 页内跳转 ---------- */
@@ -441,6 +492,22 @@
     /* 直接点「作品」/ End 时没有 tick 的最后一帧，这里补一次终态。 */
     apply(at);
     draw(at);
+    if (at < 0.5) {
+      /* 回到首屏后把作品页放回文档位（它正好在视口下方，看不见）：
+         之后用滚动条往下拖也能正常读到作品页，不必先走一遍过场。
+         进场那边会先 apply(0) 把它重新压到屏幕外，不会闪整屏作品 */
+      if (worksScene) {
+        worksScene.style.transform = "";
+        worksScene.style.opacity = "";
+        worksScene.style.filter = "";
+      }
+      /* 回滚里首屏是被「揭开」的，body 的 opacity 由 applyReturn 直接写 1；
+         落位后交还给样式表，别留一条 inline 的 1 压住以后的入场动画 */
+      if (heroBody) heroBody.style.opacity = "";
+      root.style.setProperty("--works-bg", "0");
+    }
+    /* 终态补完再退出回滚模式：上面的 apply(0) 还要按幕布落完的位置收尾 */
+    returning = false;
   }
 
   /* ---------- 主循环 ---------- */
@@ -449,7 +516,9 @@
     if (!active) return;
     if (flip) {
       var t = clamp((ts - flip.start) / flip.dur, 0, 1);
-      var e = t * t * (3 - 2 * t);
+      /* 回滚走线性时间：幕布的下落曲线由 applyReturn 自己给（easeOut），
+         这里再套一层 smooth 会把它拖成两段，手感反而黏 */
+      var e = returning ? t : t * t * (3 - 2 * t);
       p = flip.from + (flip.to - flip.from) * e;
       if (t >= 1) p = flip.to;
     } else {
@@ -621,7 +690,39 @@
     }
   }
 
+  /* ---------- 回滚：作品页当幕布落下，首屏原地揭开 ---------- */
+  /* 和进场不是同一条曲线的倒放：
+     作品页压成实底后整块往下落，首屏不再被「反吸」回洞里，而是全程
+     立在原地，被落下去的幕布逐段露出来。所以中段不会出现「旧页走了、
+     新页还没长回来」的一块空屏，标题也不会在中途被拧成条码。 */
+  function applyReturn(v) {
+    var r = clamp(1 - v, 0, 1);
+    /* 前 10% 行程只做一件事：把作品页的底压成实色。洞在字后面 60ms 内
+       退干净，避免起手那一帧「洞突然被盖掉」的黑闪；实底铺满之前
+       首屏本体不露头，也就不会从半透明的页面上透出两层字。 */
+    var ink = smooth(clamp(r / 0.10, 0, 1));
+    root.style.setProperty("--works-bg", ink.toFixed(3));
+    /* 幕布整块下落：从它此刻的位置一路落到屏幕下方，滚深时多走的
+       那一段也补齐，落完一定整块离开视口 */
+    var slide = easeOut(clamp((r - 0.05) / 0.88, 0, 1));
+    if (worksScene) {
+      var span = Math.max(H + 60, H + 60 - returnFrom);
+      worksScene.style.transform =
+        "translate3d(0," + (slide * span).toFixed(2) + "px,0)";
+      worksScene.style.opacity = r > 0.96 ? (1 - sstep(0.96, 1, r)).toFixed(3) : "1";
+      worksScene.style.filter = "";
+    }
+    if (heroScene) heroScene.style.visibility = "visible";
+    if (heroBody) heroBody.style.opacity = ink > 0.995 ? "1" : "0";
+    window.__PV_TIDAL_P = v;
+    /* 幕布落过大半时导航就翻回「首页」，别等落位那一下才跳 */
+    syncNav(r > 0.5 ? 0 : 1);
+    root.style.setProperty("--tmask", "0");
+    setVeil(0);
+  }
+
   function apply(v) {
+    if (returning) { applyReturn(v); return; }
     /* 给 script.js 的实时光子环留一个进度：过渡前半段它让位给下面这层环，
        末段再淡回来，换页那一下（画布 opactiy 掉到 0）才不会闪掉一圈边 */
     window.__PV_TIDAL_P = v;
@@ -637,8 +738,11 @@
     else applyHero(1);
     applyWorks(pre, erupt);
     syncNav(v < 0.5 ? 0 : 1);
-    /* 卡片落位后把作品页收成实底：洞的固定圆盘不会一直挂在作品标题后面。 */
-    var worksBg = smooth(clamp((v - 0.72) / 0.20, 0, 1));
+    /* 卡片落位后把作品页收成实底：洞的固定圆盘不会一直挂在作品标题后面。
+       最后 10% 再把实底交还给透明 —— 静止的作品页本来就透出洞，
+       不提前淡掉的话，落位那一帧洞会突然「亮」回来。 */
+    var worksBg = smooth(clamp((v - 0.72) / 0.20, 0, 1)) *
+      (1 - smooth(clamp((v - 0.90) / 0.10, 0, 1)));
     root.style.setProperty("--works-bg", worksBg.toFixed(3));
     /* 洞不靠全屏 veil 压暗：作品页与洞共处一屏，卡片从洞里长出来 */
     setVeil(0);

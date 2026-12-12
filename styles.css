@@ -2312,6 +2312,10 @@ html.tidal-active .void-stage,
 html.tidal-active .site-header,
 html.tidal-active .void-rail,
 html.tidal-active .dock { pointer-events: none; }
+/* 过场期间导航整组退场：作品页下落时 Dock 正压在卡片上，导轨也浮在正文边上，
+   两层 UI 一起抢字。过渡结束（类被摘掉）再淡回来 */
+html.tidal-active .dock,
+html.tidal-active .void-rail { opacity: 0; }
 html.tidal-active .void-hint { opacity: 0 !important; }
 /* 首屏那几条入场动画带 both，会一直压着 transform / opacity。
    过渡期间交还给逐字和分组变换，否则字根本不动。 */
@@ -2325,6 +2329,19 @@ html.tidal-returned .scene--hero .hero-inner > * { animation: none !important; }
 html.tidal-active .scene--work {
   z-index: 3;
   background: rgba(5, 5, 7, var(--works-bg, 0)) !important;
+}
+/* 作品页当着幕布往下落时，它自己只有一屏高：从作品页往下拖过一段再回滚，
+   幕布下沿会露出后面的 FAQ，而首屏是 fixed 的，字会直接压在 FAQ 上。
+   给幕布接一块同色延展，盖住它下面这一段，落出屏幕后自然不可见。 */
+html.tidal-active .scene--work::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 110vh;
+  pointer-events: none;
+  background: rgba(5, 5, 7, var(--works-bg, 0));
 }
 
 @media (prefers-reduced-motion: reduce) {

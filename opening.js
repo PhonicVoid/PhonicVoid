@@ -53,6 +53,7 @@
   var returning = false;                   /* 这一次 flip 是不是「回首页」 */
   var returnFrom = 0;                      /* 回滚起手时作品页离视口顶多远（滚深了就多落一段） */
   var flip = null;
+  var lastHeroQ = -1;                      /* 上一帧写过的字形进度，避免末段重复写 17 个元素 */
   var hole = { x: 0, y: 0, r: 0 };
 
   var heroGlyphs = [];   /* 标题逐字 */
@@ -138,7 +139,9 @@
   function resize() {
     W = Math.max(320, root.clientWidth || window.innerWidth);
     H = Math.max(320, window.innerHeight || root.clientHeight);
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    /* 潮汐画布只画环与尘埃，1x 已经够锐；2.5K/1.5x 上按 1.5 倍铺 400 万像素，
+       首帧光栅要 300ms+，过场直接掉到个位数帧率 */
+    DPR = Math.min(window.devicePixelRatio || 1, 1);
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     canvas.style.width = W + "px";
@@ -221,6 +224,7 @@
       heroBody.style.webkitMaskImage = "";
     }
     clearTitleAway();
+    lastHeroQ = -1;
     root.style.setProperty("--tmask", "0");
   }
 
@@ -677,7 +681,9 @@
       var showS = smooth(clamp(p / 0.26, 0, 1));
       worksScene.style.transform = "translate3d(0," + rise.toFixed(2) + "px,0)";
       worksScene.style.opacity = showS.toFixed(3);
-      worksScene.style.filter = riseS < 0.98 ? "blur(" + (4 * (1 - riseS)).toFixed(2) + "px)" : "";
+      /* 不要再给整页加 filter:blur——那是 1700×1067 的整层，2.5K/1.5x 下每帧要重糊 570 万像素，
+         进场中段直接掉到十几帧；页面从下面升起时本来就在动，肉眼看不出少了这层模糊 */
+      if (worksScene.style.filter) worksScene.style.filter = "";
     }
     var fo = smooth((p - 0.84) / 0.16);
     if (worksFoot) worksFoot.style.opacity = fo.toFixed(3);
@@ -773,8 +779,13 @@
        作品页从 .22 就开始往外长，等标题最后几笔进洞时，
        作品标题已经从同一个洞口露头；中段不再出现「只剩洞」的空拍。 */
     var erupt = smooth(clamp((v - 0.22) / 0.78, 0, 1));
-    if (v <= 0.5) applyHero(q);
-    else applyHero(1);
+    /* 字形退场只在前 35% 有变化：q 走到 1 之后每帧再写 17 个元素的
+       transform/opacity/filter 没有任何视觉收益，反而是过场中段最大的一笔样式开销 */
+    if (v <= 0.5) {
+      if (q !== lastHeroQ) { applyHero(q); lastHeroQ = q; }
+    } else if (lastHeroQ !== 1) {
+      applyHero(1); lastHeroQ = 1;
+    }
     applyWorks(pre, erupt);
     syncNav(v < 0.5 ? 0 : 1);
     /* 卡片落位后把作品页收成实底：洞的固定圆盘不会一直挂在作品标题后面。
